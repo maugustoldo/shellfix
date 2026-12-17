@@ -64,33 +64,59 @@
 
 /* Container unificado dentro do menu Quick Settings */
 .qsu-unified-container {
-    spacing: 10px;
-    margin-top: 12px;
+    spacing: 8px;
+    margin-top: 10px;
 }
 
+/* Separador bem discreto */
 .qsu-separator {
     height: 1px;
-    background-color: rgba(255, 255, 255, 0.12);
-    margin: 2px 0;
+    background-color: rgba(255, 255, 255, 0.05);
+    margin: 1px 10px;
 }
 
-/* Seção do calendário (ocupando toda a largura do menu) */
+/* Seção do calendário (colapsável por padrão, ocupando toda a largura quando aberto) */
 .qsu-calendar-section {
-    spacing: 4px;
+    spacing: 6px;
+}
+
+.qsu-calendar-header-button {
+    border-radius: 12px;
+    padding: 4px 8px;
+    transition-duration: 150ms;
+}
+
+.qsu-calendar-header-button:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.qsu-calendar-header-button:active {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.qsu-calendar-header-box {
+    spacing: 8px;
+}
+
+.qsu-calendar-chevron {
+    icon-size: 16px;
+    color: rgba(255, 255, 255, 0.6);
 }
 
 .qsu-calendar-section .datemenu-today-button {
-    padding: 4px 6px;
+    padding: 2px 0;
     margin: 0;
+    background-color: transparent;
 }
 
 .qsu-calendar-section .datemenu-today-button .day-label {
-    font-size: 0.9em;
+    font-size: 0.85em;
     font-weight: 700;
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .qsu-calendar-section .datemenu-today-button .date-label {
-    font-size: 1.15em;
+    font-size: 1.08em;
     font-weight: 800;
 }
 
@@ -164,4 +190,39 @@
 
 .qsu-notifications-section .message {
     margin: 3px 0;
+}
+
+/* Aprimoramento do card de mídia (progresso MPRIS + botões centralizados abaixo da capa/título) */
+.qsu-media-footer {
+    spacing: 4px;
+    padding-top: 8px;
+}
+
+.qsu-media-progress-row {
+    spacing: 8px;
+    padding: 0 2px;
+}
+
+.qsu-media-time {
+    font-size: 0.8em;
+    font-feature-settings: "tnum";
+    color: rgba(255, 255, 255, 0.65);
+    min-width: 2.6em;
+    text-align: center;
+}
+
+.qsu-media-slider {
+    -barlevel-height: 4px;
+    -slider-handle-radius: 6px;
+    height: 18px;
+}
+
+.qsu-media-controls {
+    spacing: 12px;
+    padding-top: 2px;
+}
+
+.qsu-media-controls .message-media-control {
+    padding: 6px 12px;
+    border-radius: 999px;
 }

@@ -9,6 +9,8 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
+import {MediaMessageEnhancer} from './mediaEnhancer.js';
+
 const COMPACT_COLUMNS = 4;
 
 /**
@@ -66,12 +68,21 @@ class PanelMerger {
         this._origAddItem = null;
         this._origInsertItemBefore = null;
 
-        // Estado original do calendário expandido
+        // Estado original do calendário expandido + colapsável
         this._origCalXExpand = false;
         this._origCalHomogeneous = false;
+        this._origCalVisible = true;
+        this._origDateReactive = true;
+        this._origDateCanFocus = true;
+        this._calendarExpanded = false;
+        this._calendarChevron = null;
 
         // Estado original do botão limpar
         this._origClearState = null;
+
+        // Aprimoradores das notificações de mídia (MPRIS progresso + controles)
+        this._mediaEnhancers = new Map();
+        this._mediaIdleIds = new Set();
 
         this._signals = [];
         this._reorderingClock = false;
@@ -139,13 +150,13 @@ class PanelMerger {
             x_expand: true,
         });
 
-        // Separador entre toggles e calendário
+        // Separador discreto entre toggles e calendário
         this._unifiedContainer.add_child(new St.Widget({
             style_class: 'qsu-separator',
             x_expand: true,
         }));
 
-        // Seção do calendário (TodayButton + grade do calendário expandida)
+        // Seção do calendário (cabeçalho clicável com data + grade colapsada por padrão)
         const calendarSection = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'qsu-calendar-section',
@@ -153,21 +164,55 @@ class PanelMerger {
         });
         this._unifiedContainer.add_child(calendarSection);
 
-        if (dm._date)
-            this._reparent(dm._date, calendarSection);
+        if (dm._date) {
+            const headerBtn = new St.Button({
+                style_class: 'qsu-calendar-header-button',
+                can_focus: true,
+                x_expand: true,
+            });
+            const headerBox = new St.BoxLayout({
+                style_class: 'qsu-calendar-header-box',
+                x_expand: true,
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            headerBtn.set_child(headerBox);
+
+            this._origDateReactive = dm._date.reactive;
+            this._origDateCanFocus = dm._date.can_focus;
+            dm._date.reactive = false;
+            dm._date.can_focus = false;
+            dm._date.x_expand = true;
+
+            this._reparent(dm._date, headerBox);
+
+            this._calendarChevron = new St.Icon({
+                icon_name: 'pan-down-symbolic',
+                style_class: 'qsu-calendar-chevron',
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            headerBox.add_child(this._calendarChevron);
+
+            this._connect(headerBtn, 'clicked', () => {
+                this._setCalendarExpanded(!this._calendarExpanded);
+            });
+
+            calendarSection.add_child(headerBtn);
+        }
 
         if (dm._calendar) {
             this._reparent(dm._calendar, calendarSection);
             this._setupExpandedCalendar(dm._calendar);
+            this._origCalVisible = dm._calendar.visible;
+            this._setCalendarExpanded(false);
         }
 
-        // Separador entre calendário e notificações
+        // Separador discreto entre calendário e notificações
         this._unifiedContainer.add_child(new St.Widget({
             style_class: 'qsu-separator',
             x_expand: true,
         }));
 
-        // Seção de notificações (inclui controles de mídia nativos do MessageList)
+        // Seção de notificações (inclui controles de mídia aprimorados com barra de progresso)
         const notificationsSection = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'qsu-notifications-section',
@@ -187,16 +232,24 @@ class PanelMerger {
 
             // Botão limpar: só visível com notificações + ícone de vassoura compacto
             this._setupClearButton(dm._messageList);
+
+            // Aprimorar notificações de mídia com barra de progresso + controles dedicados
+            this._setupMediaEnhancers(dm._messageList);
         }
 
         menu.box.add_child(this._unifiedContainer);
         menu.box.add_style_class_name('qsu-quick-settings');
 
-        // 6. Sincronizar data, visibilidade do botão limpar, altura máxima e scroll ao abrir
+        // 6. Sincronizar estado ao abrir/fechar o menu
         this._connect(menu, 'open-state-changed', (_m, isOpen) => {
+            for (const enhancer of this._mediaEnhancers.values())
+                enhancer.onMenuOpenChanged(isOpen);
+
             if (!isOpen)
                 return;
 
+            // Sempre abrir com calendário colapsado e data atualizada para hoje
+            this._setCalendarExpanded(false);
             const now = new Date();
             dm._calendar?.setDate(now);
             dm._date?.setDate(now);
@@ -217,6 +270,84 @@ class PanelMerger {
         });
 
         this._applied = true;
+    }
+
+    _setCalendarExpanded(expanded) {
+        this._calendarExpanded = expanded;
+        const dm = this._dateMenu;
+
+        if (dm?._calendar) {
+            dm._calendar.visible = expanded;
+            if (expanded)
+                dm._calendar.setDate(new Date());
+        }
+
+        if (this._calendarChevron) {
+            this._calendarChevron.icon_name = expanded
+                ? 'pan-up-symbolic'
+                : 'pan-down-symbolic';
+        }
+    }
+
+    _setupMediaEnhancers(messageList) {
+        const messageView = messageList?._messageView;
+        if (!messageView)
+            return;
+
+        // Aprimorar players já presentes
+        if (messageView._playerToMessage) {
+            for (const mediaMsg of messageView._playerToMessage.values())
+                this._attachMediaEnhancer(mediaMsg);
+        }
+
+        // Acompanhar novos players adicionados/removidos dinamicamente
+        const mediaSource = messageView._mediaSource;
+        if (mediaSource) {
+            this._connect(mediaSource, 'player-added', (_src, player) => {
+                if (this._destroyed)
+                    return;
+                const idleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                    this._mediaIdleIds.delete(idleId);
+                    if (this._destroyed)
+                        return GLib.SOURCE_REMOVE;
+                    const mediaMsg = messageView._playerToMessage?.get(player);
+                    if (mediaMsg)
+                        this._attachMediaEnhancer(mediaMsg);
+                    return GLib.SOURCE_REMOVE;
+                });
+                this._mediaIdleIds.add(idleId);
+            });
+
+            this._connect(mediaSource, 'player-removed', (_src, player) => {
+                for (const [mediaMsg, enhancer] of this._mediaEnhancers.entries()) {
+                    if (mediaMsg._player === player) {
+                        enhancer.destroy();
+                        this._mediaEnhancers.delete(mediaMsg);
+                    }
+                }
+            });
+        }
+    }
+
+    _attachMediaEnhancer(mediaMsg) {
+        if (!mediaMsg || this._mediaEnhancers.has(mediaMsg))
+            return;
+
+        const enhancer = new MediaMessageEnhancer(
+            mediaMsg,
+            () => Boolean(this._quickSettings?.menu?.isOpen)
+        );
+        this._mediaEnhancers.set(mediaMsg, enhancer);
+    }
+
+    _destroyMediaEnhancers() {
+        for (const idleId of this._mediaIdleIds)
+            GLib.source_remove(idleId);
+        this._mediaIdleIds.clear();
+
+        for (const enhancer of this._mediaEnhancers.values())
+            enhancer.destroy();
+        this._mediaEnhancers.clear();
     }
 
     _setupCompactToggles(menu) {
@@ -383,6 +514,7 @@ class PanelMerger {
 
         try {
             calendar.x_expand = this._origCalXExpand;
+            calendar.visible = this._origCalVisible;
             if (calendar.layout_manager)
                 calendar.layout_manager.column_homogeneous = this._origCalHomogeneous;
         } catch {
@@ -604,10 +736,20 @@ class PanelMerger {
             this._clockBox = null;
         }
 
-        // 3. Restaurar toggles compactos, botão limpar e calendário
+        // 3. Restaurar aprimoradores de mídia, toggles compactos, botão limpar e calendário
+        this._destroyMediaEnhancers();
         this._restoreCompactToggles(menu);
         this._restoreClearButton();
         this._restoreExpandedCalendar(dm?._calendar);
+
+        if (dm?._date) {
+            try {
+                dm._date.reactive = this._origDateReactive;
+                dm._date.can_focus = this._origDateCanFocus;
+            } catch {
+                // ignorar
+            }
+        }
 
         // 4. Restaurar MessageList (capture container e scroll policy)
         if (dm?._messageList) {
