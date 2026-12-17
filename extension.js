@@ -598,6 +598,7 @@ class PanelMerger {
     _setupClearButton(messageList) {
         const clearBtn = messageList._clearButton;
         const controlsBox = clearBtn?.get_parent();
+        const listBox = controlsBox?.get_parent();
         const messageView = messageList._messageView;
         if (!clearBtn || !controlsBox)
             return;
@@ -605,14 +606,37 @@ class PanelMerger {
         const broomPath = `${this._extensionPath}/icons/broom-symbolic.svg`;
         const broomGicon = Gio.icon_new_for_string(broomPath);
 
+        const origControlsIndex = listBox
+            ? listBox.get_children().indexOf(controlsBox)
+            : -1;
+
         this._origClearState = {
             clearBtn,
             controlsBox,
+            listBox,
+            origControlsIndex,
             label: clearBtn.label,
             xExpand: clearBtn.x_expand,
             xAlign: clearBtn.x_align,
+            controlsXAlign: controlsBox.x_align,
             controlsVisible: controlsBox.visible,
+            headerLabel: null,
         };
+
+        // Mover controles para o topo da seção de notificações (acima dos cards)
+        if (listBox)
+            listBox.set_child_below_sibling(controlsBox, null);
+
+        // Rótulo discreto "Notificações" à esquerda, equilibrando com a vassoura à direita
+        const headerLabel = new St.Label({
+            text: 'Notificações',
+            style_class: 'qsu-notifications-header-label',
+            x_expand: true,
+            x_align: Clutter.ActorAlign.START,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        controlsBox.insert_child_at_index(headerLabel, 0);
+        this._origClearState.headerLabel = headerLabel;
 
         const broomIcon = new St.Icon({
             gicon: broomGicon,
@@ -623,10 +647,12 @@ class PanelMerger {
         clearBtn.set_child(broomIcon);
         clearBtn.x_expand = false;
         clearBtn.x_align = Clutter.ActorAlign.END;
+        clearBtn.y_align = Clutter.ActorAlign.CENTER;
         clearBtn.add_style_class_name('qsu-clear-button');
 
         controlsBox.x_expand = true;
-        controlsBox.x_align = Clutter.ActorAlign.END;
+        controlsBox.x_align = Clutter.ActorAlign.FILL;
+        controlsBox.add_style_class_name('qsu-notifications-header');
 
         // Sincronizar visibilidade: só aparece quando há notificações limpáveis
         if (messageView) {
@@ -664,6 +690,17 @@ class PanelMerger {
             return;
 
         try {
+            state.headerLabel?.destroy();
+            state.controlsBox.remove_style_class_name('qsu-notifications-header');
+            state.controlsBox.x_align = state.controlsXAlign;
+            if (state.listBox && state.controlsBox.get_parent() === state.listBox) {
+                state.listBox.remove_child(state.controlsBox);
+                const count = state.listBox.get_n_children();
+                if (state.origControlsIndex >= 0 && state.origControlsIndex <= count)
+                    state.listBox.insert_child_at_index(state.controlsBox, state.origControlsIndex);
+                else
+                    state.listBox.add_child(state.controlsBox);
+            }
             state.clearBtn.remove_style_class_name('qsu-clear-button');
             state.clearBtn.set_child(null);
             state.clearBtn.label = state.label;

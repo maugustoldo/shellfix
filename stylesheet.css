@@ -191,20 +191,37 @@
     margin-bottom: 6px;
 }
 
-.qsu-notifications-section .message-list-controls {
-    padding: 4px 0 0 0;
-    spacing: 6px;
+.qsu-notifications-section .message-list-controls.qsu-notifications-header {
+    padding: 0 2px 4px 4px;
+    spacing: 8px;
 }
 
-/* Botão limpar compacto com ícone de vassoura */
+.qsu-notifications-header-label {
+    font-size: 0.85em;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.58);
+}
+
+/* Botão limpar discreto com ícone de vassoura integrado ao cabeçalho */
 .qsu-notifications-section .message-list-controls .qsu-clear-button {
-    padding: 7px;
+    padding: 5px;
     border-radius: 999px;
     min-width: 0;
+    background-color: transparent;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.qsu-notifications-section .message-list-controls .qsu-clear-button:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+.qsu-notifications-section .message-list-controls .qsu-clear-button:active {
+    background-color: rgba(255, 255, 255, 0.16);
 }
 
 .qsu-clear-icon {
-    icon-size: 16px;
+    icon-size: 15px;
 }
 
 /* Compensa o padding amplo de .quick-settings .button nos botões internos das notificações */
@@ -216,6 +233,14 @@
 
 .qsu-notifications-section .message {
     margin: 3px 0;
+}
+
+.qsu-notifications-section .message-view .message {
+    margin-bottom: 8px !important;
+}
+
+.qsu-notifications-section .message-view .message:last-child {
+    margin-bottom: 0 !important;
 }
 
 /* Aprimoramento do card de mídia (progresso MPRIS + botões centralizados abaixo da capa/título) */
