@@ -39,69 +39,136 @@
           path="/org/gnome/shell/extensions/quick-settings-unified/">
     <key name="compact-toggles" type="b">
       <default>true</default>
-      <summary>Toggles compactos</summary>
-      <description>Exibe os botões das Configurações Rápidas apenas com ícone (4 colunas) em vez de ícone com título e descrição (2 colunas).</description>
+      <summary>Botões rápidos compactos</summary>
+      <description>Exibe os botões das Configurações Rápidas apenas com ícone (4 por linha) em vez de ícone com texto (2 por linha).</description>
     </key>
 
     <key name="calendar-collapsed-by-default" type="b">
       <default>true</default>
-      <summary>Calendário recolhido por padrão</summary>
-      <description>Abre o menu com a grade do calendário oculta, exibindo apenas a data clicável para expandir.</description>
+      <summary>Abrir calendário recolhido</summary>
+      <description>Mostra apenas a data ao abrir o menu; clicar na data expande ou recolhe o mês.</description>
     </key>
 
     <key name="section-order" enum="org.gnome.shell.extensions.quick-settings-unified.SectionOrder">
       <default>'calendar-first'</default>
-      <summary>Ordem das seções</summary>
-      <description>Define se o calendário aparece antes das notificações ou se as notificações vêm primeiro.</description>
+      <summary>Ordem de calendário e notificações</summary>
+      <description>Define se o calendário aparece antes das notificações ou o contrário.</description>
     </key>
 
     <key name="hide-weather" type="b">
       <default>true</default>
-      <summary>Desativar clima</summary>
-      <description>Oculta a seção de previsão do tempo do menu de data.</description>
+      <summary>Ocultar previsão do tempo</summary>
+      <description>Oculta a seção de clima do menu de data.</description>
     </key>
 
     <key name="hide-events" type="b">
       <default>true</default>
-      <summary>Desativar eventos</summary>
-      <description>Desativa a consulta de eventos do calendário e oculta a seção de eventos.</description>
+      <summary>Desativar eventos do calendário</summary>
+      <description>Desativa a consulta de eventos e oculta os compromissos no calendário.</description>
+    </key>
+
+    <key name="hide-toggle-power-profiles" type="b">
+      <default>false</default>
+      <summary>Ocultar botão Modo de energia</summary>
+      <description>Esconde o botão de perfil de energia no menu rápido.</description>
+    </key>
+
+    <key name="hide-toggle-night-light" type="b">
+      <default>true</default>
+      <summary>Ocultar botão Luz noturna</summary>
+      <description>Esconde o botão de filtro de luz azul no menu rápido.</description>
+    </key>
+
+    <key name="hide-toggle-dark-mode" type="b">
+      <default>true</default>
+      <summary>Ocultar botão Estilo escuro</summary>
+      <description>Esconde o botão de tema escuro/claro no menu rápido.</description>
+    </key>
+
+    <key name="hide-toggle-do-not-disturb" type="b">
+      <default>true</default>
+      <summary>Ocultar botão Não perturbe</summary>
+      <description>Esconde o botão de silenciar notificações no menu rápido.</description>
+    </key>
+
+    <key name="hide-toggle-airplane-mode" type="b">
+      <default>true</default>
+      <summary>Ocultar botão Modo avião</summary>
+      <description>Esconde o botão de modo avião no menu rápido.</description>
+    </key>
+
+    <key name="hide-toggle-backlight" type="b">
+      <default>true</default>
+      <summary>Ocultar botão Luz do teclado</summary>
+      <description>Esconde o botão de iluminação das teclas no menu rápido.</description>
+    </key>
+
+    <key name="hide-toggle-auto-rotate" type="b">
+      <default>true</default>
+      <summary>Ocultar botão Rotação automática</summary>
+      <description>Esconde o botão de bloqueio de rotação da tela no menu rápido.</description>
+    </key>
+
+    <key name="panel-icon-custom-size" type="b">
+      <default>true</default>
+      <summary>Usar tamanho personalizado nos ícones da barra</summary>
+      <description>Permite ajustar o tamanho em pixels dos ícones na barra superior.</description>
+    </key>
+
+    <key name="panel-icon-size" type="i">
+      <range min="10" max="24"/>
+      <default>14</default>
+      <summary>Tamanho dos ícones da barra (px)</summary>
+      <description>Tamanho em pixels aplicado aos ícones da barra superior.</description>
+    </key>
+
+    <key name="hide-a11y-indicator" type="b">
+      <default>true</default>
+      <summary>Ocultar ícone de acessibilidade</summary>
+      <description>Remove o ícone de acessibilidade da barra superior.</description>
+    </key>
+
+    <key name="hide-keyboard-indicator" type="b">
+      <default>true</default>
+      <summary>Ocultar ícone de idioma do teclado</summary>
+      <description>Remove o indicador de layout de teclado (en/pt) da barra superior.</description>
     </key>
 
     <key name="window-demands-attention" enum="org.gnome.shell.extensions.quick-settings-unified.WindowAttentionMode">
       <default>'focus'</default>
-      <summary>A janela exige atenção</summary>
-      <description>Controla o comportamento quando uma janela pede atenção: padrão do GNOME, focar automaticamente ou apenas silenciar a notificação.</description>
+      <summary>Aviso "A janela está pronta"</summary>
+      <description>Define o que fazer quando uma janela em segundo plano pede atenção.</description>
     </key>
 
     <key name="startup-status" enum="org.gnome.shell.extensions.quick-settings-unified.StartupStatus">
       <default>'desktop'</default>
-      <summary>Status de inicialização</summary>
-      <description>Escolhe se a sessão do GNOME inicia direto na Área de Trabalho ou na Visão Geral.</description>
+      <summary>Tela inicial ao entrar na sessão</summary>
+      <description>Escolhe se o GNOME inicia na Área de Trabalho ou na Visão Geral.</description>
     </key>
 
     <key name="notification-banner-position" enum="org.gnome.shell.extensions.quick-settings-unified.BannerPosition">
       <default>'top-right'</default>
-      <summary>Posição do banner de notificação</summary>
-      <description>Posição na tela onde os banners de notificação aparecem.</description>
+      <summary>Posição dos avisos de notificação</summary>
+      <description>Onde os popups de notificação aparecem na tela.</description>
     </key>
 
     <key name="notification-banner-custom-width" type="b">
       <default>true</default>
-      <summary>Usar largura personalizada no banner de notificação</summary>
-      <description>Permite reduzir ou aumentar a largura padrão dos banners de notificação do GNOME.</description>
+      <summary>Ajustar largura dos avisos de notificação</summary>
+      <description>Permite deixar os popups de notificação mais compactos ou largos que o padrão.</description>
     </key>
 
     <key name="notification-banner-width" type="i">
       <range min="240" max="600"/>
       <default>340</default>
-      <summary>Largura do banner de notificação (px)</summary>
-      <description>Largura em pixels aplicada aos banners de notificação quando a largura personalizada estiver ativada.</description>
+      <summary>Largura dos avisos de notificação (px)</summary>
+      <description>Largura em pixels dos popups de notificação.</description>
     </key>
 
     <key name="osd-position" enum="org.gnome.shell.extensions.quick-settings-unified.OsdPosition">
       <default>'bottom-center'</default>
-      <summary>Posição do OSD</summary>
-      <description>Posição na tela dos indicadores OSD (volume, brilho, etc.).</description>
+      <summary>Posição do indicador de volume e brilho</summary>
+      <description>Onde a barrinha de volume e brilho aparece na tela.</description>
     </key>
   </schema>
 </schemalist>

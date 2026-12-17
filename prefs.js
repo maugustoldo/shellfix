@@ -23,6 +23,28 @@ function bindEnumComboRow(settings, key, row, values) {
     settings.connect(`changed::${key}`, syncFromSettings);
 }
 
+function bindBoolComboRow(settings, key, row) {
+    const syncFromSettings = () => {
+        const idx = settings.get_boolean(key) ? 0 : 1;
+        if (row.selected !== idx)
+            row.selected = idx;
+    };
+
+    syncFromSettings();
+
+    row.connect('notify::selected', () => {
+        settings.set_boolean(key, row.selected === 0);
+    });
+    settings.connect(`changed::${key}`, syncFromSettings);
+}
+
+function addSwitchRow(group, settings, key, title, subtitle) {
+    const row = new Adw.SwitchRow({title, subtitle});
+    settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+    group.add(row);
+    return row;
+}
+
 function sendTestNotification() {
     Gio.DBus.session.call(
         'org.freedesktop.Notifications',
@@ -30,11 +52,11 @@ function sendTestNotification() {
         'org.freedesktop.Notifications',
         'Notify',
         new GLib.Variant('(susssasa{sv}i)', [
-            'Quick Settings Unified',
+            'ShellFix',
             0,
             'preferences-system-notifications-symbolic',
-            'Banner de teste',
-            'Pré-visualização da posição e largura configuradas para as notificações.',
+            'Aviso de teste do ShellFix',
+            'É assim que suas notificações vão aparecer com a posição e a largura escolhidas.',
             [],
             {},
             4000,
@@ -53,158 +75,191 @@ function sendTestNotification() {
     );
 }
 
-export default class QuickSettingsUnifiedPreferences extends ExtensionPreferences {
+export default class ShellFixPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
-        window.set_default_size(620, 640);
+        window.set_title('ShellFix');
+        window.set_default_size(640, 680);
 
         // =====================================================================
-        // Página 1: Menu Unificado
+        // Aba 1: Menu Rápido
         // =====================================================================
         const menuPage = new Adw.PreferencesPage({
-            title: 'Menu Unificado',
+            title: 'Menu Rápido',
             icon_name: 'view-grid-symbolic',
         });
         window.add(menuPage);
 
         const togglesGroup = new Adw.PreferencesGroup({
-            title: 'Configurações Rápidas',
-            description: 'Formato dos toggles (Wi-Fi, Bluetooth, Energia, etc.) no topo do menu.',
+            title: 'Botões do topo (Wi-Fi, Bluetooth, Energia…)',
+            description: 'Ajuste o tamanho dos botões rápidos e esconda os que você não usa no dia a dia.',
         });
         menuPage.add(togglesGroup);
 
         const compactRow = new Adw.ComboRow({
-            title: 'Tamanho dos toggles',
-            subtitle: 'Menores exibem apenas o ícone em 4 colunas; normais mantêm título e descrição em 2 colunas',
+            title: 'Estilo dos botões rápidos',
+            subtitle: 'O modo compacto mostra só o ícone e deixa o menu mais curto',
             model: Gtk.StringList.new([
-                'Menores (apenas ícone)',
-                'Normais (ícone, título e descrição)',
+                'Compactos — só o ícone (4 por linha)',
+                'Completos — ícone, nome e status (2 por linha)',
             ]),
         });
-        compactRow.selected = settings.get_boolean('compact-toggles') ? 0 : 1;
-        compactRow.connect('notify::selected', () => {
-            settings.set_boolean('compact-toggles', compactRow.selected === 0);
-        });
-        settings.connect('changed::compact-toggles', () => {
-            const idx = settings.get_boolean('compact-toggles') ? 0 : 1;
-            if (compactRow.selected !== idx)
-                compactRow.selected = idx;
-        });
+        bindBoolComboRow(settings, 'compact-toggles', compactRow);
         togglesGroup.add(compactRow);
 
-        const sectionsGroup = new Adw.PreferencesGroup({
-            title: 'Calendário e Notificações',
-            description: 'Comportamento padrão, ordem dos blocos e recursos opcionais do calendário.',
+        const hideTogglesExpander = new Adw.ExpanderRow({
+            title: 'Escolher quais botões ocultar',
+            subtitle: 'Wi-Fi e Bluetooth ficam sempre visíveis; os demais podem ser escondidos',
+            expanded: false,
         });
-        menuPage.add(sectionsGroup);
+        togglesGroup.add(hideTogglesExpander);
+
+        const hideableToggleItems = [
+            ['hide-toggle-power-profiles', 'Ocultar Modo de energia', 'Botão de perfil de desempenho, equilibrado ou economia'],
+            ['hide-toggle-night-light', 'Ocultar Luz noturna', 'Botão do filtro de luz azul para a noite'],
+            ['hide-toggle-dark-mode', 'Ocultar Estilo escuro', 'Botão para alternar entre tema claro e escuro'],
+            ['hide-toggle-do-not-disturb', 'Ocultar Não perturbe', 'Botão para silenciar notificações'],
+            ['hide-toggle-airplane-mode', 'Ocultar Modo avião', 'Botão que desliga todas as conexões sem fio'],
+            ['hide-toggle-backlight', 'Ocultar Luz do teclado', 'Controle de iluminação das teclas (quando o aparelho suporta)'],
+            ['hide-toggle-auto-rotate', 'Ocultar Rotação automática', 'Bloqueio de rotação de tela (útil apenas em tablets e 2-em-1)'],
+        ];
+        for (const [key, title, subtitle] of hideableToggleItems) {
+            const row = new Adw.SwitchRow({title, subtitle});
+            settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+            hideTogglesExpander.add_row(row);
+        }
+
+        const calendarGroup = new Adw.PreferencesGroup({
+            title: 'Calendário e Notificações no menu',
+            description: 'Controle como o calendário e a lista de notificações aparecem logo abaixo dos botões.',
+        });
+        menuPage.add(calendarGroup);
 
         const calendarRow = new Adw.ComboRow({
-            title: 'Estado inicial do calendário',
-            subtitle: 'Ao clicar na data, você sempre pode expandir ou recolher o mês manualmente',
+            title: 'Como o calendário deve abrir',
+            subtitle: 'Mesmo recolhido, basta clicar na data para abrir ou fechar o mês',
             model: Gtk.StringList.new([
-                'Colapsado por padrão',
-                'Aberto por padrão',
+                'Recolhido — mostra apenas a data de hoje',
+                'Aberto — mostra a grade do mês inteiro',
             ]),
         });
-        calendarRow.selected = settings.get_boolean('calendar-collapsed-by-default') ? 0 : 1;
-        calendarRow.connect('notify::selected', () => {
-            settings.set_boolean('calendar-collapsed-by-default', calendarRow.selected === 0);
-        });
-        settings.connect('changed::calendar-collapsed-by-default', () => {
-            const idx = settings.get_boolean('calendar-collapsed-by-default') ? 0 : 1;
-            if (calendarRow.selected !== idx)
-                calendarRow.selected = idx;
-        });
-        sectionsGroup.add(calendarRow);
+        bindBoolComboRow(settings, 'calendar-collapsed-by-default', calendarRow);
+        calendarGroup.add(calendarRow);
 
         const orderRow = new Adw.ComboRow({
-            title: 'Ordem dos elementos',
-            subtitle: 'Define qual seção aparece primeiro logo abaixo dos toggles',
+            title: 'Ordem das seções no menu',
+            subtitle: 'Escolha o que fica logo abaixo dos botões rápidos',
             model: Gtk.StringList.new([
-                'Calendário primeiro, depois Notificações',
-                'Notificações primeiro, depois Calendário',
+                'Calendário em cima, Notificações embaixo',
+                'Notificações em cima, Calendário embaixo',
             ]),
         });
         bindEnumComboRow(settings, 'section-order', orderRow, [
             'calendar-first',
             'notifications-first',
         ]);
-        sectionsGroup.add(orderRow);
+        calendarGroup.add(orderRow);
 
-        const hideWeatherRow = new Adw.SwitchRow({
-            title: 'Desativar clima',
-            subtitle: 'Oculta a seção de previsão do tempo do menu de data',
-        });
-        settings.bind('hide-weather', hideWeatherRow, 'active', Gio.SettingsBindFlags.DEFAULT);
-        sectionsGroup.add(hideWeatherRow);
+        addSwitchRow(
+            calendarGroup,
+            settings,
+            'hide-weather',
+            'Ocultar previsão do tempo',
+            'Desativa o bloco de clima que originalmente fica no menu do relógio'
+        );
 
-        const hideEventsRow = new Adw.SwitchRow({
-            title: 'Desativar eventos',
-            subtitle: 'Desliga a consulta de eventos e remove os marcadores de eventos no calendário',
-        });
-        settings.bind('hide-events', hideEventsRow, 'active', Gio.SettingsBindFlags.DEFAULT);
-        sectionsGroup.add(hideEventsRow);
+        addSwitchRow(
+            calendarGroup,
+            settings,
+            'hide-events',
+            'Desativar eventos do calendário',
+            'Remove compromissos e os pontinhos de eventos nos dias do mês'
+        );
 
         // =====================================================================
-        // Página 2: Sistema e Notificações
+        // Aba 2: Barra Superior
+        // =====================================================================
+        const barPage = new Adw.PreferencesPage({
+            title: 'Barra Superior',
+            icon_name: 'preferences-desktop-display-symbolic',
+        });
+        window.add(barPage);
+
+        const barIconsGroup = new Adw.PreferencesGroup({
+            title: 'Tamanho dos ícones da barra',
+            description: 'Altera o tamanho dos ícones de status na barra superior (Wi-Fi, som, bateria e indicadores).',
+        });
+        barPage.add(barIconsGroup);
+
+        addSwitchRow(
+            barIconsGroup,
+            settings,
+            'panel-icon-custom-size',
+            'Usar tamanho personalizado',
+            'Desligue para voltar ao tamanho padrão do GNOME (16 px)'
+        );
+
+        const iconSizeSpin = new Adw.SpinRow({
+            title: 'Tamanho dos ícones (em pixels)',
+            subtitle: '14 px deixa a barra mais discreta; 16 px é o padrão do sistema',
+            adjustment: new Gtk.Adjustment({
+                lower: 10,
+                upper: 24,
+                step_increment: 1,
+                page_increment: 2,
+            }),
+        });
+        settings.bind('panel-icon-size', iconSizeSpin, 'value', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind('panel-icon-custom-size', iconSizeSpin, 'sensitive', Gio.SettingsBindFlags.GET);
+        barIconsGroup.add(iconSizeSpin);
+
+        const barCleanGroup = new Adw.PreferencesGroup({
+            title: 'Limpeza de ícones da barra',
+            description: 'Remova indicadores extras da barra superior que você não precisa ver o tempo todo.',
+        });
+        barPage.add(barCleanGroup);
+
+        addSwitchRow(
+            barCleanGroup,
+            settings,
+            'hide-keyboard-indicator',
+            'Ocultar idioma do teclado (en / pt)',
+            'Remove a sigla de layout do teclado da barra superior'
+        );
+
+        addSwitchRow(
+            barCleanGroup,
+            settings,
+            'hide-a11y-indicator',
+            'Ocultar ícone de acessibilidade',
+            'Remove o ícone de acessibilidade da barra superior quando algum recurso estiver ativo'
+        );
+
+        // =====================================================================
+        // Aba 3: Notificações e Sistema
         // =====================================================================
         const systemPage = new Adw.PreferencesPage({
-            title: 'Sistema e Notificações',
+            title: 'Notificações e Sistema',
             icon_name: 'preferences-system-symbolic',
         });
         window.add(systemPage);
 
-        const sessionGroup = new Adw.PreferencesGroup({
-            title: 'Sessão e Janelas',
-            description: 'Comportamento ao iniciar a sessão e notificações de foco de janelas.',
-        });
-        systemPage.add(sessionGroup);
-
-        const startupRow = new Adw.ComboRow({
-            title: 'Status de inicialização',
-            subtitle: 'Define se o GNOME inicia na Área de Trabalho ou na Visão Geral (vale no próximo login)',
-            model: Gtk.StringList.new([
-                'Área de Trabalho',
-                'Visão Geral (padrão do GNOME)',
-            ]),
-        });
-        bindEnumComboRow(settings, 'startup-status', startupRow, [
-            'desktop',
-            'overview',
-        ]);
-        sessionGroup.add(startupRow);
-
-        const attentionRow = new Adw.ComboRow({
-            title: '“A janela exige atenção”',
-            subtitle: 'Substitui ou remove a notificação “A janela está pronta”',
-            model: Gtk.StringList.new([
-                'Desativar e focar a janela automaticamente',
-                'Apenas desativar a notificação',
-                'Padrão do GNOME (mostrar notificação)',
-            ]),
-        });
-        bindEnumComboRow(settings, 'window-demands-attention', attentionRow, [
-            'focus',
-            'ignore',
-            'default',
-        ]);
-        sessionGroup.add(attentionRow);
-
         const bannerGroup = new Adw.PreferencesGroup({
-            title: 'Banner de Notificação',
-            description: 'Posição na tela e largura dos popups de notificação.',
+            title: 'Avisos de notificação na tela',
+            description: 'Escolha onde os popups de notificação aparecem e deixe a largura mais compacta.',
         });
         systemPage.add(bannerGroup);
 
         const bannerPosRow = new Adw.ComboRow({
-            title: 'Posição do banner',
+            title: 'Onde os avisos aparecem',
+            subtitle: 'Canto da tela usado quando chega uma nova notificação',
             model: Gtk.StringList.new([
-                'Topo — Esquerda',
-                'Topo — Centro (padrão)',
-                'Topo — Direita',
-                'Base — Esquerda',
-                'Base — Centro',
-                'Base — Direita',
+                'Em cima — à esquerda',
+                'Em cima — no centro (padrão do GNOME)',
+                'Em cima — à direita',
+                'Embaixo — à esquerda',
+                'Embaixo — no centro',
+                'Embaixo — à direita',
             ]),
         });
         bindEnumComboRow(settings, 'notification-banner-position', bannerPosRow, [
@@ -217,21 +272,17 @@ export default class QuickSettingsUnifiedPreferences extends ExtensionPreference
         ]);
         bannerGroup.add(bannerPosRow);
 
-        const customWidthRow = new Adw.SwitchRow({
-            title: 'Largura personalizada do banner',
-            subtitle: 'Desligue para usar a largura padrão do GNOME (34em)',
-        });
-        settings.bind(
+        addSwitchRow(
+            bannerGroup,
+            settings,
             'notification-banner-custom-width',
-            customWidthRow,
-            'active',
-            Gio.SettingsBindFlags.DEFAULT
+            'Usar largura personalizada',
+            'O padrão do GNOME é bem largo; ative para deixar os avisos mais estreitos'
         );
-        bannerGroup.add(customWidthRow);
 
         const widthSpinRow = new Adw.SpinRow({
-            title: 'Largura do banner (px)',
-            subtitle: 'Sugestão: entre 320 e 380 px para um visual compacto',
+            title: 'Largura do aviso (em pixels)',
+            subtitle: 'Entre 320 e 360 px costuma ficar bem equilibrado',
             adjustment: new Gtk.Adjustment({
                 lower: 240,
                 upper: 600,
@@ -249,11 +300,11 @@ export default class QuickSettingsUnifiedPreferences extends ExtensionPreference
         bannerGroup.add(widthSpinRow);
 
         const testRow = new Adw.ActionRow({
-            title: 'Pré-visualizar banner',
-            subtitle: 'Dispara uma notificação rápida para testar a posição e a largura atuais',
+            title: 'Ver como fica agora',
+            subtitle: 'Envia uma notificação de exemplo na posição e largura configuradas acima',
         });
         const testBtn = new Gtk.Button({
-            label: 'Testar',
+            label: 'Testar aviso',
             valign: Gtk.Align.CENTER,
         });
         testBtn.add_css_class('suggested-action');
@@ -263,21 +314,21 @@ export default class QuickSettingsUnifiedPreferences extends ExtensionPreference
         bannerGroup.add(testRow);
 
         const osdGroup = new Adw.PreferencesGroup({
-            title: 'Indicador na Tela (OSD)',
-            description: 'Posição dos avisos de volume, brilho e teclas de mídia.',
+            title: 'Indicador de volume e brilho na tela (OSD)',
+            description: 'Controla onde aparece a barrinha flutuante quando você muda o volume ou o brilho.',
         });
         systemPage.add(osdGroup);
 
         const osdPosRow = new Adw.ComboRow({
-            title: 'Posição do OSD',
+            title: 'Onde o indicador aparece',
             model: Gtk.StringList.new([
-                'Topo — Esquerda',
-                'Topo — Centro',
-                'Topo — Direita',
-                'Centro',
-                'Base — Esquerda',
-                'Base — Centro (padrão)',
-                'Base — Direita',
+                'Em cima — à esquerda',
+                'Em cima — no centro',
+                'Em cima — à direita',
+                'No centro da tela',
+                'Embaixo — à esquerda',
+                'Embaixo — no centro (padrão do GNOME)',
+                'Embaixo — à direita',
             ]),
         });
         bindEnumComboRow(settings, 'osd-position', osdPosRow, [
@@ -290,5 +341,41 @@ export default class QuickSettingsUnifiedPreferences extends ExtensionPreference
             'bottom-right',
         ]);
         osdGroup.add(osdPosRow);
+
+        const sessionGroup = new Adw.PreferencesGroup({
+            title: 'Sessão e comportamento das janelas',
+            description: 'Ajustes de entrada na sessão e foco automático de aplicativos.',
+        });
+        systemPage.add(sessionGroup);
+
+        const startupRow = new Adw.ComboRow({
+            title: 'Tela inicial ao entrar no sistema',
+            subtitle: 'Define o que aparece logo após o login (passa a valer no próximo login)',
+            model: Gtk.StringList.new([
+                'Área de Trabalho limpa',
+                'Visão Geral / Atividades (padrão do GNOME)',
+            ]),
+        });
+        bindEnumComboRow(settings, 'startup-status', startupRow, [
+            'desktop',
+            'overview',
+        ]);
+        sessionGroup.add(startupRow);
+
+        const attentionRow = new Adw.ComboRow({
+            title: 'Quando um app avisa “A janela está pronta”',
+            subtitle: 'Substitui o aviso incômodo quando uma janela abre em segundo plano',
+            model: Gtk.StringList.new([
+                'Abrir a janela direto (sem mostrar o aviso)',
+                'Apenas esconder o aviso (sem trocar de janela)',
+                'Manter o aviso padrão do GNOME',
+            ]),
+        });
+        bindEnumComboRow(settings, 'window-demands-attention', attentionRow, [
+            'focus',
+            'ignore',
+            'default',
+        ]);
+        sessionGroup.add(attentionRow);
     }
 }

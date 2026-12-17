@@ -10,9 +10,26 @@
     font-weight: 700;
 }
 
-.qsu-notif-dot {
+.qsu-clock-box .qsu-notif-dot {
     icon-size: 10px;
 }
+
+/* Tamanho personalizado dos ícones da barra superior (10px a 24px) */
+.qsu-panel-icon-size-10 .system-status-icon, .qsu-panel-icon-size-10 .panel-button StIcon { icon-size: 10px; }
+.qsu-panel-icon-size-11 .system-status-icon, .qsu-panel-icon-size-11 .panel-button StIcon { icon-size: 11px; }
+.qsu-panel-icon-size-12 .system-status-icon, .qsu-panel-icon-size-12 .panel-button StIcon { icon-size: 12px; }
+.qsu-panel-icon-size-13 .system-status-icon, .qsu-panel-icon-size-13 .panel-button StIcon { icon-size: 13px; }
+.qsu-panel-icon-size-14 .system-status-icon, .qsu-panel-icon-size-14 .panel-button StIcon { icon-size: 14px; }
+.qsu-panel-icon-size-15 .system-status-icon, .qsu-panel-icon-size-15 .panel-button StIcon { icon-size: 15px; }
+.qsu-panel-icon-size-16 .system-status-icon, .qsu-panel-icon-size-16 .panel-button StIcon { icon-size: 16px; }
+.qsu-panel-icon-size-17 .system-status-icon, .qsu-panel-icon-size-17 .panel-button StIcon { icon-size: 17px; }
+.qsu-panel-icon-size-18 .system-status-icon, .qsu-panel-icon-size-18 .panel-button StIcon { icon-size: 18px; }
+.qsu-panel-icon-size-19 .system-status-icon, .qsu-panel-icon-size-19 .panel-button StIcon { icon-size: 19px; }
+.qsu-panel-icon-size-20 .system-status-icon, .qsu-panel-icon-size-20 .panel-button StIcon { icon-size: 20px; }
+.qsu-panel-icon-size-21 .system-status-icon, .qsu-panel-icon-size-21 .panel-button StIcon { icon-size: 21px; }
+.qsu-panel-icon-size-22 .system-status-icon, .qsu-panel-icon-size-22 .panel-button StIcon { icon-size: 22px; }
+.qsu-panel-icon-size-23 .system-status-icon, .qsu-panel-icon-size-23 .panel-button StIcon { icon-size: 23px; }
+.qsu-panel-icon-size-24 .system-status-icon, .qsu-panel-icon-size-24 .panel-button StIcon { icon-size: 24px; }
 
 /* Grid de 4 colunas para toggles compactos só com ícone */
 .qsu-compact-grid {

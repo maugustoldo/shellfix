@@ -984,7 +984,7 @@ export default class QuickSettingsUnifiedExtension extends Extension {
             this._watchDashToPanel();
             this._clearMergers();
             this._setupPanels();
-            this._shellTweaks?.applyDateMenuTweaks();
+            this._shellTweaks?.applyPanelTweaks();
             return GLib.SOURCE_REMOVE;
         });
     }

@@ -25,10 +25,28 @@ const OSD_POSITIONS = {
     'bottom-right': {x: Clutter.ActorAlign.END, y: Clutter.ActorAlign.END, custom: true},
 };
 
+// Mapeamento de chaves GSettings para os indicadores internos de QuickSettings no GNOME 51
+// (Wi-Fi e Bluetooth ficam intencionalmente de fora para permanecerem sempre visíveis)
+const HIDEABLE_TOGGLES = [
+    {key: 'hide-toggle-power-profiles', prop: '_powerProfiles'},
+    {key: 'hide-toggle-night-light', prop: '_nightLight'},
+    {key: 'hide-toggle-dark-mode', prop: '_darkMode'},
+    {key: 'hide-toggle-do-not-disturb', prop: '_doNotDisturb'},
+    {key: 'hide-toggle-airplane-mode', prop: '_rfkill'},
+    {key: 'hide-toggle-backlight', prop: '_backlight'},
+    {key: 'hide-toggle-auto-rotate', prop: '_autoRotate'},
+];
+
+const PANEL_INDICATORS = [
+    {key: 'hide-a11y-indicator', area: 'a11y'},
+    {key: 'hide-keyboard-indicator', area: 'keyboard'},
+];
+
 /**
- * Gerencia ajustes leves do GNOME Shell (clima, eventos, atenção de janela,
- * status de inicialização, posição/largura do banner de notificação e posição do OSD).
- * Todas as alterações são aplicadas em tempo real e revertidas completamente em destroy().
+ * Gerencia ajustes do GNOME Shell (clima, eventos, atenção de janela,
+ * status de inicialização, posição/largura do banner de notificação,
+ * posição do OSD, ícones da barra e ocultação de toggles).
+ * Todas as alterações são aplicadas em tempo real e revertidas em destroy().
  */
 export class ShellTweaks {
     constructor(settings) {
@@ -36,7 +54,6 @@ export class ShellTweaks {
         this._destroyed = false;
 
         this._settingsSignalIds = [];
-        this._signals = [];
         this._idleIds = new Set();
 
         // Startup status
@@ -58,8 +75,18 @@ export class ShellTweaks {
         this._osdStates = new Map();
         this._monitorsChangedId = 0;
 
-        // DateMenu weather & events (por instância de dateMenu)
+        // DateMenu weather & events
         this._dateMenuStates = new Map();
+
+        // Panel icon size (por painel)
+        this._panelIconClass = new Map();
+
+        // Panel indicators ocultados (a11y, keyboard)
+        this._hiddenIndicators = new Map();
+
+        // QuickSettings toggles ocultados + watchers para _setupIndicators async
+        this._hiddenToggles = new Map();
+        this._gridWatchers = new Map();
 
         this._applyAll();
         this._connectSettings();
@@ -74,13 +101,21 @@ export class ShellTweaks {
             this._settingsSignalIds.push(id);
         };
 
-        bind('hide-weather', () => this.applyDateMenuTweaks());
-        bind('hide-events', () => this.applyDateMenuTweaks());
+        bind('hide-weather', () => this.applyPanelTweaks());
+        bind('hide-events', () => this.applyPanelTweaks());
         bind('window-demands-attention', () => this._applyWindowAttention());
         bind('notification-banner-position', () => this._applyBannerPosition());
         bind('notification-banner-custom-width', () => this._applyBannerWidth());
         bind('notification-banner-width', () => this._applyBannerWidth());
         bind('osd-position', () => this._applyOsdPosition());
+        bind('panel-icon-custom-size', () => this._applyPanelIconSize());
+        bind('panel-icon-size', () => this._applyPanelIconSize());
+
+        for (const {key} of PANEL_INDICATORS)
+            bind(key, () => this._applyPanelIndicators());
+
+        for (const {key} of HIDEABLE_TOGGLES)
+            bind(key, () => this._applyHiddenToggles());
     }
 
     _applyAll() {
@@ -89,7 +124,31 @@ export class ShellTweaks {
         this._applyBannerPosition();
         this._applyBannerWidth();
         this._applyOsdPosition();
-        this.applyDateMenuTweaks();
+        this.applyPanelTweaks();
+    }
+
+    applyPanelTweaks() {
+        if (this._destroyed)
+            return;
+        this._applyDateMenuTweaks();
+        this._applyPanelIconSize();
+        this._applyPanelIndicators();
+        this._applyHiddenToggles();
+    }
+
+    _getAllPanels() {
+        const panels = new Set();
+        if (Main.panel)
+            panels.add(Main.panel);
+
+        if (global.dashToPanel?.panels?.length) {
+            for (const dtpPanel of global.dashToPanel.panels) {
+                const p = dtpPanel?.panel ?? dtpPanel;
+                if (p)
+                    panels.add(p);
+            }
+        }
+        return [...panels];
     }
 
     // =========================================================================
@@ -145,10 +204,8 @@ export class ShellTweaks {
             return;
 
         const wah = Main.windowAttentionHandler;
-        if (wah) {
-            // No GNOME 51, WindowAttentionHandler usa global.display.connectObject(..., this)
+        if (wah)
             global.display.disconnectObject(wah);
-        }
 
         if (mode === 'focus') {
             const onDemand = (_display, window) => {
@@ -213,7 +270,6 @@ export class ShellTweaks {
         if (!spec.bottom) {
             messageTray._hideNotification = this._origHideNotification;
         } else {
-            // Na parte inferior, evita o glitch do EASE_OUT_BACK subindo o banner para o topo
             const origHide = this._origHideNotification;
             messageTray._hideNotification = function (animate) {
                 if (!animate) {
@@ -278,7 +334,6 @@ export class ShellTweaks {
             });
         }
 
-        // Aplicar ou restaurar em qualquer banner já presente no momento
         for (const child of bannerBin.get_children()) {
             if (useCustom)
                 this._styleBannerActor(child, widthPx);
@@ -422,31 +477,190 @@ export class ShellTweaks {
     }
 
     // =========================================================================
-    // 6. Clima e Eventos do Calendário
+    // 6. Tamanho dos ícones da barra superior
     // =========================================================================
-    _getAllDateMenus() {
-        const menus = new Set();
-        if (Main.panel?.statusArea?.dateMenu)
-            menus.add(Main.panel.statusArea.dateMenu);
+    _applyPanelIconSize() {
+        const useCustom = this._settings.get_boolean('panel-icon-custom-size');
+        const size = Math.max(10, Math.min(24, this._settings.get_int('panel-icon-size')));
+        const nextClass = useCustom ? `qsu-panel-icon-size-${size}` : null;
 
-        if (global.dashToPanel?.panels?.length) {
-            for (const dtpPanel of global.dashToPanel.panels) {
-                const p = dtpPanel?.panel ?? dtpPanel;
-                if (p?.statusArea?.dateMenu)
-                    menus.add(p.statusArea.dateMenu);
+        for (const panel of this._getAllPanels()) {
+            const prevClass = this._panelIconClass.get(panel) ?? null;
+            if (prevClass === nextClass)
+                continue;
+
+            try {
+                if (prevClass)
+                    panel.remove_style_class_name(prevClass);
+                if (nextClass) {
+                    panel.add_style_class_name(nextClass);
+                    this._panelIconClass.set(panel, nextClass);
+                } else {
+                    this._panelIconClass.delete(panel);
+                }
+            } catch {
+                this._panelIconClass.delete(panel);
             }
         }
-        return [...menus];
     }
 
-    applyDateMenuTweaks() {
-        if (this._destroyed)
-            return;
+    _restorePanelIconSize() {
+        for (const [panel, cls] of this._panelIconClass.entries()) {
+            try {
+                panel.remove_style_class_name(cls);
+            } catch {
+                // painel já destruído
+            }
+        }
+        this._panelIconClass.clear();
+    }
 
+    // =========================================================================
+    // 7. Ocultar ícones da barra (Acessibilidade e Layout de Teclado en/pt)
+    // =========================================================================
+    _applyPanelIndicators() {
+        for (const panel of this._getAllPanels()) {
+            for (const {key, area} of PANEL_INDICATORS) {
+                const indicator = panel?.statusArea?.[area];
+                const container = indicator?.container;
+                if (!container)
+                    continue;
+
+                const shouldHide = this._settings.get_boolean(key);
+                const existing = this._hiddenIndicators.get(container);
+
+                if (shouldHide && !existing) {
+                    const origVisible = container.visible;
+                    const signalId = container.connect('notify::visible', () => {
+                        if (!this._destroyed && this._hiddenIndicators.has(container) && container.visible)
+                            container.hide();
+                    });
+                    this._hiddenIndicators.set(container, {origVisible, signalId, indicator});
+                    container.hide();
+                } else if (!shouldHide && existing) {
+                    this._restoreSingleIndicator(container, existing);
+                }
+            }
+        }
+    }
+
+    _restoreSingleIndicator(container, state) {
+        this._hiddenIndicators.delete(container);
+        try {
+            if (state.signalId)
+                container.disconnect(state.signalId);
+            container.visible = state.origVisible;
+            if (typeof state.indicator?._sync === 'function')
+                state.indicator._sync();
+        } catch {
+            // ator já destruído
+        }
+    }
+
+    _restorePanelIndicators() {
+        for (const [container, state] of [...this._hiddenIndicators.entries()])
+            this._restoreSingleIndicator(container, state);
+        this._hiddenIndicators.clear();
+    }
+
+    // =========================================================================
+    // 8. Ocultar toggles das Configurações Rápidas (exceto Wi-Fi e Bluetooth)
+    // =========================================================================
+    _applyHiddenToggles() {
+        for (const panel of this._getAllPanels()) {
+            const qs = panel?.statusArea?.quickSettings;
+            if (!qs)
+                continue;
+
+            // Garantir reaplicação quando QuickSettings._setupIndicators() terminar de popular o grid
+            const grid = qs.menu?._grid;
+            if (grid && !this._gridWatchers.has(grid)) {
+                const id = grid.connect('child-added', () => {
+                    if (this._destroyed)
+                        return;
+                    const idleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                        this._idleIds.delete(idleId);
+                        if (!this._destroyed)
+                            this._syncQuickSettingsToggles(qs);
+                        return GLib.SOURCE_REMOVE;
+                    });
+                    this._idleIds.add(idleId);
+                });
+                this._gridWatchers.set(grid, id);
+            }
+
+            this._syncQuickSettingsToggles(qs);
+        }
+    }
+
+    _syncQuickSettingsToggles(qs) {
+        for (const {key, prop} of HIDEABLE_TOGGLES) {
+            const indicator = qs?.[prop];
+            const items = indicator?.quickSettingsItems;
+            if (!items?.length)
+                continue;
+
+            const shouldHide = this._settings.get_boolean(key);
+            for (const item of items) {
+                if (!item)
+                    continue;
+
+                const existing = this._hiddenToggles.get(item);
+                if (shouldHide && !existing) {
+                    const origVisible = item.visible;
+                    const signalId = item.connect('notify::visible', () => {
+                        if (!this._destroyed && this._hiddenToggles.has(item) && item.visible)
+                            item.hide();
+                    });
+                    this._hiddenToggles.set(item, {origVisible, signalId});
+                    item.hide();
+                } else if (!shouldHide && existing) {
+                    this._restoreSingleToggle(item, existing);
+                }
+            }
+        }
+    }
+
+    _restoreSingleToggle(item, state) {
+        this._hiddenToggles.delete(item);
+        try {
+            if (state.signalId)
+                item.disconnect(state.signalId);
+            item.visible = state.origVisible;
+        } catch {
+            // ator já destruído
+        }
+    }
+
+    _restoreHiddenToggles() {
+        for (const [grid, id] of this._gridWatchers.entries()) {
+            try {
+                grid.disconnect(id);
+            } catch {
+                // ignorar
+            }
+        }
+        this._gridWatchers.clear();
+
+        for (const [item, state] of [...this._hiddenToggles.entries()])
+            this._restoreSingleToggle(item, state);
+        this._hiddenToggles.clear();
+    }
+
+    // =========================================================================
+    // 9. Clima e Eventos do Calendário
+    // =========================================================================
+    _applyDateMenuTweaks() {
         const hideWeather = this._settings.get_boolean('hide-weather');
         const hideEvents = this._settings.get_boolean('hide-events');
 
-        for (const dm of this._getAllDateMenus()) {
+        const seen = new Set();
+        for (const panel of this._getAllPanels()) {
+            const dm = panel?.statusArea?.dateMenu;
+            if (!dm || seen.has(dm))
+                continue;
+            seen.add(dm);
+
             if (!this._dateMenuStates.has(dm)) {
                 this._dateMenuStates.set(dm, {
                     origGetEventSource: dm._getEventSource,
@@ -459,7 +673,6 @@ export class ShellTweaks {
 
             const state = this._dateMenuStates.get(dm);
 
-            // Clima
             if (dm._weatherItem) {
                 if (hideWeather && !state.weatherHidden) {
                     dm._weatherItem._sync = () => {
@@ -476,7 +689,6 @@ export class ShellTweaks {
                 }
             }
 
-            // Eventos (desliga também o DBusEventSource para não consultar calendário nem marcar bolinhas)
             if (hideEvents && !state.eventsHidden) {
                 dm._getEventSource = () => new Calendar.EmptyEventSource();
                 dm._sessionUpdated();
@@ -515,7 +727,7 @@ export class ShellTweaks {
                     dm._sessionUpdated();
                 }
             } catch {
-                // ignorar se dateMenu já foi destruído
+                // ignorar
             }
         }
         this._dateMenuStates.clear();
@@ -556,6 +768,9 @@ export class ShellTweaks {
         this._restoreBannerWidth();
         this._restoreBannerPosition();
         this._restoreOsdPosition();
+        this._restorePanelIconSize();
+        this._restorePanelIndicators();
+        this._restoreHiddenToggles();
         this._restoreDateMenuTweaks();
     }
 }

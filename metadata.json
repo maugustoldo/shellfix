@@ -1,8 +1,8 @@
 {
   "uuid": "quick-settings-unified@maugustoldo",
-  "name": "Quick Settings Unified",
-  "description": "Mescla a data, o calendário e as notificações abaixo das Configurações Rápidas e move o relógio com indicador de notificações para os ícones de status.",
+  "name": "ShellFix",
+  "description": "Unifica calendário e notificações no menu das Configurações Rápidas, move o relógio para os ícones de status e reúne ajustes essenciais da barra, notificações e inicialização no GNOME 51.",
   "shell-version": ["51"],
   "settings-schema": "org.gnome.shell.extensions.quick-settings-unified",
-  "version": 2
+  "version": 3
 }
