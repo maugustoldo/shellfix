@@ -23,9 +23,10 @@ function bindEnumComboRow(settings, key, row, values) {
     settings.connect(`changed::${key}`, syncFromSettings);
 }
 
-function bindBoolComboRow(settings, key, row) {
+function bindBoolComboRow(settings, key, row, trueIndex = 0) {
     const syncFromSettings = () => {
-        const idx = settings.get_boolean(key) ? 0 : 1;
+        const val = settings.get_boolean(key);
+        const idx = val ? trueIndex : 1 - trueIndex;
         if (row.selected !== idx)
             row.selected = idx;
     };
@@ -33,7 +34,7 @@ function bindBoolComboRow(settings, key, row) {
     syncFromSettings();
 
     row.connect('notify::selected', () => {
-        settings.set_boolean(key, row.selected === 0);
+        settings.set_boolean(key, row.selected === trueIndex);
     });
     settings.connect(`changed::${key}`, syncFromSettings);
 }
@@ -98,13 +99,13 @@ export default class ShellFixPreferences extends ExtensionPreferences {
 
         const compactRow = new Adw.ComboRow({
             title: 'Estilo dos botões rápidos',
-            subtitle: 'O modo compacto mostra só o ícone e deixa o menu mais curto',
+            subtitle: 'Compactos exibem só o ícone (4 por linha); completos mantêm ícone, nome e status (2 por linha)',
             model: Gtk.StringList.new([
-                'Compactos — só o ícone (4 por linha)',
-                'Completos — ícone, nome e status (2 por linha)',
+                'Completos',
+                'Compactos',
             ]),
         });
-        bindBoolComboRow(settings, 'compact-toggles', compactRow);
+        bindBoolComboRow(settings, 'compact-toggles', compactRow, 1);
         togglesGroup.add(compactRow);
 
         const hideTogglesExpander = new Adw.ExpanderRow({
@@ -136,22 +137,22 @@ export default class ShellFixPreferences extends ExtensionPreferences {
         menuPage.add(calendarGroup);
 
         const calendarRow = new Adw.ComboRow({
-            title: 'Como o calendário deve abrir',
+            title: 'Estado padrão do calendário',
             subtitle: 'Mesmo recolhido, basta clicar na data para abrir ou fechar o mês',
             model: Gtk.StringList.new([
-                'Recolhido — mostra apenas a data de hoje',
-                'Aberto — mostra a grade do mês inteiro',
+                'Recolhido',
+                'Aberto',
             ]),
         });
-        bindBoolComboRow(settings, 'calendar-collapsed-by-default', calendarRow);
+        bindBoolComboRow(settings, 'calendar-collapsed-by-default', calendarRow, 0);
         calendarGroup.add(calendarRow);
 
         const orderRow = new Adw.ComboRow({
-            title: 'Ordem das seções no menu',
+            title: 'Ordem das seções do menu',
             subtitle: 'Escolha o que fica logo abaixo dos botões rápidos',
             model: Gtk.StringList.new([
-                'Calendário em cima, Notificações embaixo',
-                'Notificações em cima, Calendário embaixo',
+                'Primeiro o calendário',
+                'Primeiro as notificações',
             ]),
         });
         bindEnumComboRow(settings, 'section-order', orderRow, [
@@ -352,8 +353,8 @@ export default class ShellFixPreferences extends ExtensionPreferences {
             title: 'Tela inicial ao entrar no sistema',
             subtitle: 'Define o que aparece logo após o login (passa a valer no próximo login)',
             model: Gtk.StringList.new([
-                'Área de Trabalho limpa',
-                'Visão Geral / Atividades (padrão do GNOME)',
+                'Área de Trabalho',
+                'Visão Geral',
             ]),
         });
         bindEnumComboRow(settings, 'startup-status', startupRow, [
@@ -366,9 +367,9 @@ export default class ShellFixPreferences extends ExtensionPreferences {
             title: 'Quando um app avisa “A janela está pronta”',
             subtitle: 'Substitui o aviso incômodo quando uma janela abre em segundo plano',
             model: Gtk.StringList.new([
-                'Abrir a janela direto (sem mostrar o aviso)',
-                'Apenas esconder o aviso (sem trocar de janela)',
-                'Manter o aviso padrão do GNOME',
+                'Focar a janela',
+                'Ocultar aviso',
+                'Padrão do GNOME',
             ]),
         });
         bindEnumComboRow(settings, 'window-demands-attention', attentionRow, [
