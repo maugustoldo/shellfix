@@ -254,21 +254,21 @@ export default class ShellFixPreferences extends ExtensionPreferences {
             title: 'Onde os avisos aparecem',
             subtitle: 'Canto da tela usado quando chega uma nova notificação',
             model: Gtk.StringList.new([
-                'Em cima — à esquerda',
-                'Em cima — no centro (padrão do GNOME)',
-                'Em cima — à direita',
-                'Embaixo — à esquerda',
-                'Embaixo — no centro',
-                'Embaixo — à direita',
+                'Superior Esquerdo',
+                'Superior Direito',
+                'Inferior Esquerdo',
+                'Inferior Direito',
+                'Centro (Superior)',
+                'Centro (Inferior)',
             ]),
         });
         bindEnumComboRow(settings, 'notification-banner-position', bannerPosRow, [
             'top-left',
-            'top-center',
             'top-right',
             'bottom-left',
-            'bottom-center',
             'bottom-right',
+            'top-center',
+            'bottom-center',
         ]);
         bannerGroup.add(bannerPosRow);
 
@@ -322,23 +322,23 @@ export default class ShellFixPreferences extends ExtensionPreferences {
         const osdPosRow = new Adw.ComboRow({
             title: 'Onde o indicador aparece',
             model: Gtk.StringList.new([
-                'Em cima — à esquerda',
-                'Em cima — no centro',
-                'Em cima — à direita',
-                'No centro da tela',
-                'Embaixo — à esquerda',
-                'Embaixo — no centro (padrão do GNOME)',
-                'Embaixo — à direita',
+                'Superior Esquerdo',
+                'Superior Direito',
+                'Inferior Esquerdo',
+                'Inferior Direito',
+                'Centro (Superior)',
+                'Centro',
+                'Centro (Inferior)',
             ]),
         });
         bindEnumComboRow(settings, 'osd-position', osdPosRow, [
             'top-left',
-            'top-center',
             'top-right',
-            'center',
             'bottom-left',
-            'bottom-center',
             'bottom-right',
+            'top-center',
+            'center',
+            'bottom-center',
         ]);
         osdGroup.add(osdPosRow);
 
