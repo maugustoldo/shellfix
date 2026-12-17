@@ -79,6 +79,8 @@ class PanelMerger {
         this._origCalVisible = true;
         this._origDateReactive = true;
         this._origDateCanFocus = true;
+        this._origDayLabelAlign = Clutter.ActorAlign.START;
+        this._origDateLabelAlign = Clutter.ActorAlign.FILL;
         this._calendarCollapsedByDefault = settings.get_boolean('calendar-collapsed-by-default');
         this._calendarExpanded = !this._calendarCollapsedByDefault;
         this._calendarChevron = null;
@@ -188,13 +190,30 @@ class PanelMerger {
             dm._date.can_focus = false;
             dm._date.x_expand = true;
 
-            this._reparent(dm._date, headerBox);
+            if (dm._date._dayLabel) {
+                this._origDayLabelAlign = dm._date._dayLabel.x_align;
+                dm._date._dayLabel.x_align = Clutter.ActorAlign.CENTER;
+            }
+            if (dm._date._dateLabel) {
+                this._origDateLabelAlign = dm._date._dateLabel.x_align;
+                dm._date._dateLabel.x_align = Clutter.ActorAlign.CENTER;
+            }
 
             this._calendarChevron = new St.Icon({
                 icon_name: 'pan-down-symbolic',
                 style_class: 'qsu-calendar-chevron',
                 y_align: Clutter.ActorAlign.CENTER,
             });
+
+            // Espaçador simétrico à esquerda para centralizar a data no meio exato do menu
+            const chevronPad = new St.Widget();
+            chevronPad.add_constraint(new Clutter.BindConstraint({
+                source: this._calendarChevron,
+                coordinate: Clutter.BindCoordinate.SIZE,
+            }));
+            headerBox.add_child(chevronPad);
+
+            this._reparent(dm._date, headerBox);
             headerBox.add_child(this._calendarChevron);
 
             this._connect(headerBtn, 'clicked', () => {
@@ -799,6 +818,10 @@ class PanelMerger {
             try {
                 dm._date.reactive = this._origDateReactive;
                 dm._date.can_focus = this._origDateCanFocus;
+                if (dm._date._dayLabel)
+                    dm._date._dayLabel.x_align = this._origDayLabelAlign;
+                if (dm._date._dateLabel)
+                    dm._date._dateLabel.x_align = this._origDateLabelAlign;
             } catch {
                 // ignorar
             }
