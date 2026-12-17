@@ -1,0 +1,107 @@
+/* Quick Settings Unified - GNOME Shell 51 */
+
+/* Relógio e indicador de notificações no bloco de status das Configurações Rápidas */
+.qsu-clock-box {
+    spacing: 4px;
+    margin-left: 6px;
+}
+
+.qsu-clock-label {
+    font-weight: 700;
+}
+
+.qsu-notif-dot {
+    icon-size: 10px;
+}
+
+/* Container unificado dentro do menu Quick Settings */
+.qsu-unified-container {
+    spacing: 10px;
+    margin-top: 12px;
+}
+
+.qsu-separator {
+    height: 1px;
+    background-color: rgba(255, 255, 255, 0.12);
+    margin: 2px 0;
+}
+
+/* Seção do calendário */
+.qsu-calendar-section {
+    spacing: 4px;
+}
+
+.qsu-calendar-section .datemenu-today-button {
+    padding: 4px 6px;
+    margin: 0;
+}
+
+.qsu-calendar-section .datemenu-today-button .day-label {
+    font-size: 0.9em;
+    font-weight: 700;
+}
+
+.qsu-calendar-section .datemenu-today-button .date-label {
+    font-size: 1.15em;
+    font-weight: 800;
+}
+
+.qsu-calendar-section .calendar {
+    margin: 0;
+    padding: 0;
+}
+
+/* Compensa o padding amplo de .quick-settings .button nos botões < > do calendário */
+.qsu-calendar-section .calendar .calendar-month-header .pager-button {
+    padding: 4px 10px;
+}
+
+/* Seção de notificações (MessageList nativo sem borda/largura fixa da coluna do DateMenu) */
+.qsu-notifications-section {
+    spacing: 6px;
+}
+
+.qsu-notifications-section .message-list {
+    width: auto;
+    min-width: 0;
+    border: none;
+    margin: 0;
+    padding: 0;
+}
+
+.qsu-notifications-section .message-list:ltr,
+.qsu-notifications-section .message-list:rtl {
+    border-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.qsu-notifications-section .message-list .message-list-placeholder {
+    padding: 12px 0 8px 0;
+    font-size: 1em;
+}
+
+.qsu-notifications-section .message-list .message-list-placeholder > StIcon {
+    icon-size: 36px;
+    margin-bottom: 6px;
+}
+
+.qsu-notifications-section .message-list-controls {
+    padding: 6px 0 0 0;
+    spacing: 6px;
+}
+
+/* Compensa o padding amplo de .quick-settings .button nos botões internos das notificações */
+.qsu-notifications-section .message-list-controls .message-list-clear-button {
+    padding: 5px 14px;
+}
+
+.qsu-notifications-section .message .message-header .message-expand-button,
+.qsu-notifications-section .message .message-header .message-close-button,
+.qsu-notifications-section .message-notification-group .message-collapse-button {
+    padding: 4px;
+}
+
+.qsu-notifications-section .message {
+    margin: 3px 0;
+}
