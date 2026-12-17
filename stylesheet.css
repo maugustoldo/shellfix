@@ -14,6 +14,54 @@
     icon-size: 10px;
 }
 
+/* Grid de 4 colunas para toggles compactos só com ícone */
+.qsu-compact-grid {
+    spacing-rows: 10px;
+    spacing-columns: 8px;
+}
+
+.qsu-compact-toggle,
+.qsu-compact-toggle.quick-toggle,
+.qsu-compact-toggle.quick-toggle-has-menu {
+    min-width: 0;
+    max-width: none;
+    min-height: 2.9em;
+}
+
+.qsu-compact-toggle > StBoxLayout {
+    padding: 0 10px;
+    spacing: 0;
+}
+
+.qsu-compact-toggle:ltr > StBoxLayout,
+.qsu-compact-toggle:rtl > StBoxLayout {
+    padding: 0 10px;
+}
+
+.qsu-compact-toggle.quick-toggle-has-menu > StBoxLayout {
+    padding: 0;
+}
+
+.qsu-compact-toggle.quick-toggle-has-menu .quick-toggle {
+    min-width: 0;
+    max-width: none;
+}
+
+.qsu-compact-toggle.quick-toggle-has-menu .quick-toggle > StBoxLayout,
+.qsu-compact-toggle.quick-toggle-has-menu .quick-toggle:ltr > StBoxLayout,
+.qsu-compact-toggle.quick-toggle-has-menu .quick-toggle:rtl > StBoxLayout {
+    padding: 0 10px;
+    spacing: 0;
+}
+
+.qsu-compact-toggle.quick-toggle-has-menu .quick-toggle-menu-button {
+    padding: 6px 8px 6px 6px;
+}
+
+.qsu-compact-toggle .quick-toggle-icon {
+    icon-size: 18px;
+}
+
 /* Container unificado dentro do menu Quick Settings */
 .qsu-unified-container {
     spacing: 10px;
@@ -26,7 +74,7 @@
     margin: 2px 0;
 }
 
-/* Seção do calendário */
+/* Seção do calendário (ocupando toda a largura do menu) */
 .qsu-calendar-section {
     spacing: 4px;
 }
@@ -49,6 +97,11 @@
 .qsu-calendar-section .calendar {
     margin: 0;
     padding: 0;
+}
+
+.qsu-calendar-section .calendar .calendar-month-header {
+    padding: 0;
+    margin-bottom: 4px;
 }
 
 /* Compensa o padding amplo de .quick-settings .button nos botões < > do calendário */
@@ -77,25 +130,32 @@
 }
 
 .qsu-notifications-section .message-list .message-list-placeholder {
-    padding: 12px 0 8px 0;
-    font-size: 1em;
+    padding: 10px 0 6px 0;
+    font-size: 0.95em;
 }
 
 .qsu-notifications-section .message-list .message-list-placeholder > StIcon {
-    icon-size: 36px;
+    icon-size: 32px;
     margin-bottom: 6px;
 }
 
 .qsu-notifications-section .message-list-controls {
-    padding: 6px 0 0 0;
+    padding: 4px 0 0 0;
     spacing: 6px;
 }
 
-/* Compensa o padding amplo de .quick-settings .button nos botões internos das notificações */
-.qsu-notifications-section .message-list-controls .message-list-clear-button {
-    padding: 5px 14px;
+/* Botão limpar compacto com ícone de vassoura */
+.qsu-notifications-section .message-list-controls .qsu-clear-button {
+    padding: 7px;
+    border-radius: 999px;
+    min-width: 0;
 }
 
+.qsu-clear-icon {
+    icon-size: 16px;
+}
+
+/* Compensa o padding amplo de .quick-settings .button nos botões internos das notificações */
 .qsu-notifications-section .message .message-header .message-expand-button,
 .qsu-notifications-section .message .message-header .message-close-button,
 .qsu-notifications-section .message-notification-group .message-collapse-button {

@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
@@ -6,6 +7,9 @@ import St from 'gi://St';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
+
+const COMPACT_COLUMNS = 4;
 
 /**
  * St.BoxLayout que acompanha exatamente a largura preferida do grid das
@@ -33,8 +37,9 @@ class WidthMatchedBox extends St.BoxLayout {
  * painéis criados pelo Dash to Panel em múltiplos monitores).
  */
 class PanelMerger {
-    constructor(panel) {
+    constructor(panel, extensionPath) {
         this._panel = panel;
+        this._extensionPath = extensionPath;
         this._quickSettings = panel?.statusArea?.quickSettings ?? null;
         this._dateMenu = panel?.statusArea?.dateMenu ?? null;
 
@@ -53,6 +58,20 @@ class PanelMerger {
         this._unifiedContainer = null;
         this._origDateMenuVisible = true;
         this._origMsgScrollPolicy = null;
+
+        // Estado original dos toggles compactos e grid
+        this._origNColumns = 2;
+        this._origColSpans = new Map();
+        this._compactToggles = new Map();
+        this._origAddItem = null;
+        this._origInsertItemBefore = null;
+
+        // Estado original do calendário expandido
+        this._origCalXExpand = false;
+        this._origCalHomogeneous = false;
+
+        // Estado original do botão limpar
+        this._origClearState = null;
 
         this._signals = [];
         this._reorderingClock = false;
@@ -89,7 +108,10 @@ class PanelMerger {
                 dm.container.hide();
         });
 
-        // 3. Envolver menu.box em um St.ScrollView para rolagem única e suave
+        // 3. Toggles compactos (apenas ícone, sem título/descrição) em grade de 4 colunas
+        this._setupCompactToggles(menu);
+
+        // 4. Envolver menu.box em um St.ScrollView para rolagem única e suave
         this._scrollView = new St.ScrollView({
             style_class: 'qsu-scrollview vfade',
             hscrollbar_policy: St.PolicyType.NEVER,
@@ -110,7 +132,7 @@ class PanelMerger {
             });
         }
 
-        // 4. Criar container unificado com largura igual ao grid das Configurações Rápidas
+        // 5. Criar container unificado com largura igual ao grid das Configurações Rápidas
         this._unifiedContainer = new WidthMatchedBox(menu._grid, {
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'qsu-unified-container',
@@ -123,7 +145,7 @@ class PanelMerger {
             x_expand: true,
         }));
 
-        // Seção do calendário (TodayButton + grade do calendário)
+        // Seção do calendário (TodayButton + grade do calendário expandida)
         const calendarSection = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'qsu-calendar-section',
@@ -134,8 +156,10 @@ class PanelMerger {
         if (dm._date)
             this._reparent(dm._date, calendarSection);
 
-        if (dm._calendar)
+        if (dm._calendar) {
             this._reparent(dm._calendar, calendarSection);
+            this._setupExpandedCalendar(dm._calendar);
+        }
 
         // Separador entre calendário e notificações
         this._unifiedContainer.add_child(new St.Widget({
@@ -160,12 +184,15 @@ class PanelMerger {
                 this._origMsgScrollPolicy = dm._messageList._scrollView.vscrollbar_policy;
                 dm._messageList._scrollView.vscrollbar_policy = St.PolicyType.NEVER;
             }
+
+            // Botão limpar: só visível com notificações + ícone de vassoura compacto
+            this._setupClearButton(dm._messageList);
         }
 
         menu.box.add_child(this._unifiedContainer);
         menu.box.add_style_class_name('qsu-quick-settings');
 
-        // 5. Sincronizar data, altura máxima e posição de scroll ao abrir o menu
+        // 6. Sincronizar data, visibilidade do botão limpar, altura máxima e scroll ao abrir
         this._connect(menu, 'open-state-changed', (_m, isOpen) => {
             if (!isOpen)
                 return;
@@ -174,6 +201,7 @@ class PanelMerger {
             dm._calendar?.setDate(now);
             dm._date?.setDate(now);
 
+            this._syncClearButtonVisibility();
             this._updateMaxHeight();
 
             if (this._scrollView?.vadjustment)
@@ -189,6 +217,258 @@ class PanelMerger {
         });
 
         this._applied = true;
+    }
+
+    _setupCompactToggles(menu) {
+        const grid = menu._grid;
+        const layout = grid.layout_manager;
+
+        this._origNColumns = layout.n_columns;
+        layout.n_columns = COMPACT_COLUMNS;
+        grid.add_style_class_name('qsu-compact-grid');
+
+        for (const child of grid.get_children())
+            this._adaptGridItem(grid, child);
+
+        layout.layout_changed();
+
+        // Interceptar novos itens adicionados dinamicamente (ex.: sliders de brilho/microfone ou extensões)
+        this._origAddItem = menu.addItem;
+        this._origInsertItemBefore = menu.insertItemBefore;
+
+        menu.addItem = (item, colSpan = 1) => {
+            const mappedSpan = colSpan >= this._origNColumns ? COMPACT_COLUMNS : colSpan;
+            this._origAddItem.call(menu, item, mappedSpan);
+            this._origColSpans.set(item, colSpan);
+            this._compactToggleItem(item);
+        };
+
+        menu.insertItemBefore = (item, sibling, colSpan = 1) => {
+            const mappedSpan = colSpan >= this._origNColumns ? COMPACT_COLUMNS : colSpan;
+            this._origInsertItemBefore.call(menu, item, sibling, mappedSpan);
+            this._origColSpans.set(item, colSpan);
+            this._compactToggleItem(item);
+        };
+    }
+
+    _adaptGridItem(grid, child) {
+        const layout = grid.layout_manager;
+        const meta = layout.get_child_meta(grid, child);
+        if (meta) {
+            const origSpan = meta.column_span;
+            this._origColSpans.set(child, origSpan);
+            if (origSpan >= this._origNColumns)
+                layout.child_set_property(grid, child, 'column-span', COMPACT_COLUMNS);
+        }
+        this._compactToggleItem(child);
+    }
+
+    _compactToggleItem(item) {
+        if (!item || this._compactToggles.has(item))
+            return;
+
+        let toggle = null;
+        if (item instanceof QuickSettings.QuickToggle)
+            toggle = item;
+        else if (item instanceof QuickSettings.QuickMenuToggle)
+            toggle = item._box?.get_first_child() ?? null;
+
+        if (!toggle || !toggle._title || !toggle._icon)
+            return;
+
+        const titleBox = toggle._title.get_parent();
+        if (!titleBox)
+            return;
+
+        const saved = {
+            toggle,
+            titleBox,
+            titleBoxVisible: titleBox.visible,
+            iconXExpand: toggle._icon.x_expand,
+            iconXAlign: toggle._icon.x_align,
+        };
+
+        titleBox.hide();
+        toggle._icon.x_expand = true;
+        toggle._icon.x_align = Clutter.ActorAlign.CENTER;
+        item.add_style_class_name('qsu-compact-toggle');
+
+        this._compactToggles.set(item, saved);
+    }
+
+    _restoreCompactToggles(menu) {
+        if (!menu?._grid)
+            return;
+
+        if (this._origAddItem) {
+            menu.addItem = this._origAddItem;
+            this._origAddItem = null;
+        }
+        if (this._origInsertItemBefore) {
+            menu.insertItemBefore = this._origInsertItemBefore;
+            this._origInsertItemBefore = null;
+        }
+
+        const grid = menu._grid;
+        const layout = grid.layout_manager;
+
+        try {
+            grid.remove_style_class_name('qsu-compact-grid');
+        } catch {
+            // ignorar
+        }
+
+        for (const [item, saved] of this._compactToggles.entries()) {
+            try {
+                item.remove_style_class_name('qsu-compact-toggle');
+                saved.titleBox.visible = saved.titleBoxVisible;
+                saved.toggle._icon.x_expand = saved.iconXExpand;
+                saved.toggle._icon.x_align = saved.iconXAlign;
+            } catch {
+                // ator já destruído
+            }
+        }
+        this._compactToggles.clear();
+
+        if (layout) {
+            try {
+                layout.n_columns = this._origNColumns;
+                for (const [child, origSpan] of this._origColSpans.entries()) {
+                    if (child.get_parent() === grid)
+                        layout.child_set_property(grid, child, 'column-span', origSpan);
+                }
+                layout.layout_changed();
+            } catch {
+                // ignorar
+            }
+        }
+        this._origColSpans.clear();
+    }
+
+    _setupExpandedCalendar(calendar) {
+        this._origCalXExpand = calendar.x_expand;
+        calendar.x_expand = true;
+
+        const layout = calendar.layout_manager;
+        if (layout) {
+            this._origCalHomogeneous = layout.column_homogeneous;
+            layout.column_homogeneous = true;
+        }
+
+        for (const child of calendar.get_children())
+            this._expandCalendarChild(child);
+
+        this._connect(calendar, 'child-added', (_cal, child) => {
+            if (!this._destroyed)
+                this._expandCalendarChild(child);
+        });
+    }
+
+    _expandCalendarChild(child) {
+        if (!child)
+            return;
+
+        if (child.has_style_class_name?.('calendar-month-header')) {
+            child.x_expand = true;
+            child.x_align = Clutter.ActorAlign.FILL;
+        } else {
+            child.x_expand = true;
+            child.x_align = Clutter.ActorAlign.CENTER;
+        }
+    }
+
+    _restoreExpandedCalendar(calendar) {
+        if (!calendar)
+            return;
+
+        try {
+            calendar.x_expand = this._origCalXExpand;
+            if (calendar.layout_manager)
+                calendar.layout_manager.column_homogeneous = this._origCalHomogeneous;
+        } catch {
+            // ignorar
+        }
+    }
+
+    _setupClearButton(messageList) {
+        const clearBtn = messageList._clearButton;
+        const controlsBox = clearBtn?.get_parent();
+        const messageView = messageList._messageView;
+        if (!clearBtn || !controlsBox)
+            return;
+
+        const broomPath = `${this._extensionPath}/icons/broom-symbolic.svg`;
+        const broomGicon = Gio.icon_new_for_string(broomPath);
+
+        this._origClearState = {
+            clearBtn,
+            controlsBox,
+            label: clearBtn.label,
+            xExpand: clearBtn.x_expand,
+            xAlign: clearBtn.x_align,
+            controlsVisible: controlsBox.visible,
+        };
+
+        const broomIcon = new St.Icon({
+            gicon: broomGicon,
+            style_class: 'qsu-clear-icon',
+        });
+
+        clearBtn.label = '';
+        clearBtn.set_child(broomIcon);
+        clearBtn.x_expand = false;
+        clearBtn.x_align = Clutter.ActorAlign.END;
+        clearBtn.add_style_class_name('qsu-clear-button');
+
+        controlsBox.x_expand = true;
+        controlsBox.x_align = Clutter.ActorAlign.END;
+
+        // Sincronizar visibilidade: só aparece quando há notificações limpáveis
+        if (messageView) {
+            this._connect(messageView, 'notify::empty', () => this._syncClearButtonVisibility());
+            this._connect(messageView, 'notify::can-clear', () => this._syncClearButtonVisibility());
+        }
+        if (messageList._placeholder) {
+            this._connect(messageList._placeholder, 'notify::visible',
+                () => this._syncClearButtonVisibility());
+        }
+        this._connect(clearBtn, 'notify::visible', () => {
+            if (!this._destroyed)
+                this._syncClearButtonVisibility();
+        });
+
+        this._syncClearButtonVisibility();
+    }
+
+    _syncClearButtonVisibility() {
+        const state = this._origClearState;
+        const messageView = this._dateMenu?._messageList?._messageView;
+        if (!state || !messageView)
+            return;
+
+        const show = !messageView.empty && messageView.can_clear;
+        if (state.clearBtn.visible !== show)
+            state.clearBtn.visible = show;
+        if (state.controlsBox.visible !== show)
+            state.controlsBox.visible = show;
+    }
+
+    _restoreClearButton() {
+        const state = this._origClearState;
+        if (!state)
+            return;
+
+        try {
+            state.clearBtn.remove_style_class_name('qsu-clear-button');
+            state.clearBtn.set_child(null);
+            state.clearBtn.label = state.label;
+            state.clearBtn.x_expand = state.xExpand;
+            state.clearBtn.x_align = state.xAlign;
+            state.controlsBox.visible = state.controlsVisible;
+        } catch {
+            // ignorar
+        }
+        this._origClearState = null;
     }
 
     _setupClockIndicator(qs, dm) {
@@ -324,7 +604,12 @@ class PanelMerger {
             this._clockBox = null;
         }
 
-        // 3. Restaurar MessageList (capture container e scroll policy)
+        // 3. Restaurar toggles compactos, botão limpar e calendário
+        this._restoreCompactToggles(menu);
+        this._restoreClearButton();
+        this._restoreExpandedCalendar(dm?._calendar);
+
+        // 4. Restaurar MessageList (capture container e scroll policy)
         if (dm?._messageList) {
             try {
                 if (this._origMsgScrollPolicy !== null && dm._messageList._scrollView)
@@ -336,7 +621,7 @@ class PanelMerger {
             }
         }
 
-        // 4. Devolver todos os widgets movidos aos seus pais originais (na ordem salva)
+        // 5. Devolver todos os widgets movidos aos seus pais originais (na ordem salva)
         for (const {widget, origParent, origIndex} of this._movedWidgets) {
             try {
                 const currentParent = widget.get_parent();
@@ -356,7 +641,7 @@ class PanelMerger {
         }
         this._movedWidgets = [];
 
-        // 5. Remover container unificado e restaurar menu.box direto no _boxPointer.bin
+        // 6. Remover container unificado e restaurar menu.box direto no _boxPointer.bin
         if (menu?.box) {
             try {
                 menu.box.remove_style_class_name('qsu-quick-settings');
@@ -385,7 +670,7 @@ class PanelMerger {
             this._scrollView = null;
         }
 
-        // 6. Restaurar visibilidade original do DateMenu
+        // 7. Restaurar visibilidade original do DateMenu
         if (dm?.container) {
             try {
                 dm.container.visible = this._origDateMenuVisible;
@@ -488,7 +773,7 @@ export default class QuickSettingsUnifiedExtension extends Extension {
             if (!dm || usedDateMenus.has(dm))
                 continue;
             usedDateMenus.add(dm);
-            this._mergers.push(new PanelMerger(panel));
+            this._mergers.push(new PanelMerger(panel, this.path));
         }
     }
 
