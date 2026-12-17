@@ -5,6 +5,36 @@
     <value nick="notifications-first" value="1"/>
   </enum>
 
+  <enum id="org.gnome.shell.extensions.quick-settings-unified.WindowAttentionMode">
+    <value nick="default" value="0"/>
+    <value nick="focus" value="1"/>
+    <value nick="ignore" value="2"/>
+  </enum>
+
+  <enum id="org.gnome.shell.extensions.quick-settings-unified.StartupStatus">
+    <value nick="overview" value="0"/>
+    <value nick="desktop" value="1"/>
+  </enum>
+
+  <enum id="org.gnome.shell.extensions.quick-settings-unified.BannerPosition">
+    <value nick="top-left" value="0"/>
+    <value nick="top-center" value="1"/>
+    <value nick="top-right" value="2"/>
+    <value nick="bottom-left" value="3"/>
+    <value nick="bottom-center" value="4"/>
+    <value nick="bottom-right" value="5"/>
+  </enum>
+
+  <enum id="org.gnome.shell.extensions.quick-settings-unified.OsdPosition">
+    <value nick="top-left" value="0"/>
+    <value nick="top-center" value="1"/>
+    <value nick="top-right" value="2"/>
+    <value nick="center" value="3"/>
+    <value nick="bottom-left" value="4"/>
+    <value nick="bottom-center" value="5"/>
+    <value nick="bottom-right" value="6"/>
+  </enum>
+
   <schema id="org.gnome.shell.extensions.quick-settings-unified"
           path="/org/gnome/shell/extensions/quick-settings-unified/">
     <key name="compact-toggles" type="b">
@@ -23,6 +53,55 @@
       <default>'calendar-first'</default>
       <summary>Ordem das seções</summary>
       <description>Define se o calendário aparece antes das notificações ou se as notificações vêm primeiro.</description>
+    </key>
+
+    <key name="hide-weather" type="b">
+      <default>true</default>
+      <summary>Desativar clima</summary>
+      <description>Oculta a seção de previsão do tempo do menu de data.</description>
+    </key>
+
+    <key name="hide-events" type="b">
+      <default>true</default>
+      <summary>Desativar eventos</summary>
+      <description>Desativa a consulta de eventos do calendário e oculta a seção de eventos.</description>
+    </key>
+
+    <key name="window-demands-attention" enum="org.gnome.shell.extensions.quick-settings-unified.WindowAttentionMode">
+      <default>'focus'</default>
+      <summary>A janela exige atenção</summary>
+      <description>Controla o comportamento quando uma janela pede atenção: padrão do GNOME, focar automaticamente ou apenas silenciar a notificação.</description>
+    </key>
+
+    <key name="startup-status" enum="org.gnome.shell.extensions.quick-settings-unified.StartupStatus">
+      <default>'desktop'</default>
+      <summary>Status de inicialização</summary>
+      <description>Escolhe se a sessão do GNOME inicia direto na Área de Trabalho ou na Visão Geral.</description>
+    </key>
+
+    <key name="notification-banner-position" enum="org.gnome.shell.extensions.quick-settings-unified.BannerPosition">
+      <default>'top-right'</default>
+      <summary>Posição do banner de notificação</summary>
+      <description>Posição na tela onde os banners de notificação aparecem.</description>
+    </key>
+
+    <key name="notification-banner-custom-width" type="b">
+      <default>true</default>
+      <summary>Usar largura personalizada no banner de notificação</summary>
+      <description>Permite reduzir ou aumentar a largura padrão dos banners de notificação do GNOME.</description>
+    </key>
+
+    <key name="notification-banner-width" type="i">
+      <range min="240" max="600"/>
+      <default>340</default>
+      <summary>Largura do banner de notificação (px)</summary>
+      <description>Largura em pixels aplicada aos banners de notificação quando a largura personalizada estiver ativada.</description>
+    </key>
+
+    <key name="osd-position" enum="org.gnome.shell.extensions.quick-settings-unified.OsdPosition">
+      <default>'bottom-center'</default>
+      <summary>Posição do OSD</summary>
+      <description>Posição na tela dos indicadores OSD (volume, brilho, etc.).</description>
     </key>
   </schema>
 </schemalist>

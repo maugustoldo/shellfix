@@ -10,6 +10,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
 import {MediaMessageEnhancer} from './mediaEnhancer.js';
+import {ShellTweaks} from './shellTweaks.js';
 
 const COMPACT_COLUMNS = 4;
 
@@ -924,6 +925,7 @@ export default class QuickSettingsUnifiedExtension extends Extension {
         };
 
         this._setupPanels();
+        this._shellTweaks = new ShellTweaks(this._settings);
         this._watchDashToPanel();
 
         // Aplicar alterações de preferências em tempo real
@@ -982,6 +984,7 @@ export default class QuickSettingsUnifiedExtension extends Extension {
             this._watchDashToPanel();
             this._clearMergers();
             this._setupPanels();
+            this._shellTweaks?.applyDateMenuTweaks();
             return GLib.SOURCE_REMOVE;
         });
     }
@@ -1047,6 +1050,9 @@ export default class QuickSettingsUnifiedExtension extends Extension {
                 this._settings.disconnect(id);
             this._settingsSignalIds = [];
         }
+
+        this._shellTweaks?.destroy();
+        this._shellTweaks = null;
 
         this._clearMergers();
         this._settings = null;
