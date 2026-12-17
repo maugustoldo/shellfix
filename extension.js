@@ -603,9 +603,6 @@ class PanelMerger {
         if (!clearBtn || !controlsBox)
             return;
 
-        const broomPath = `${this._extensionPath}/icons/broom-symbolic.svg`;
-        const broomGicon = Gio.icon_new_for_string(broomPath);
-
         const origControlsIndex = listBox
             ? listBox.get_children().indexOf(controlsBox)
             : -1;
@@ -615,7 +612,6 @@ class PanelMerger {
             controlsBox,
             listBox,
             origControlsIndex,
-            label: clearBtn.label,
             xExpand: clearBtn.x_expand,
             xAlign: clearBtn.x_align,
             controlsXAlign: controlsBox.x_align,
@@ -627,7 +623,7 @@ class PanelMerger {
         if (listBox)
             listBox.set_child_below_sibling(controlsBox, null);
 
-        // Rótulo discreto "Notificações" à esquerda, equilibrando com a vassoura à direita
+        // Rótulo discreto "Notificações" à esquerda, equilibrando com "Limpar" à direita
         const headerLabel = new St.Label({
             text: 'Notificações',
             style_class: 'qsu-notifications-header-label',
@@ -638,13 +634,6 @@ class PanelMerger {
         controlsBox.insert_child_at_index(headerLabel, 0);
         this._origClearState.headerLabel = headerLabel;
 
-        const broomIcon = new St.Icon({
-            gicon: broomGicon,
-            style_class: 'qsu-clear-icon',
-        });
-
-        clearBtn.label = '';
-        clearBtn.set_child(broomIcon);
         clearBtn.x_expand = false;
         clearBtn.x_align = Clutter.ActorAlign.END;
         clearBtn.y_align = Clutter.ActorAlign.CENTER;
@@ -702,8 +691,6 @@ class PanelMerger {
                     state.listBox.add_child(state.controlsBox);
             }
             state.clearBtn.remove_style_class_name('qsu-clear-button');
-            state.clearBtn.set_child(null);
-            state.clearBtn.label = state.label;
             state.clearBtn.x_expand = state.xExpand;
             state.clearBtn.x_align = state.xAlign;
             state.controlsBox.visible = state.controlsVisible;
