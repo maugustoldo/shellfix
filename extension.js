@@ -178,6 +178,9 @@ class PanelMerger {
 
             if (this._scrollView?.vadjustment)
                 this._scrollView.vadjustment.value = 0;
+
+            menu._grid?.notify('x');
+            menu._grid?.notify('y');
         });
 
         // Se o painel ou o botão de quickSettings for destruído (ex.: Dash to Panel recriando painéis)
