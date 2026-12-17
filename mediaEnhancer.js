@@ -92,16 +92,12 @@ export class MediaMessageEnhancer {
 
         this._msg.add_style_class_name('qsu-media-message');
 
-        // Footer reativo + ClickGesture impede que cliques perto do slider/botões ativem o card inteiro
+        // Footer sem bloqueio de eventos para que os botões nativos (⏮ ⏸ ⏭) e o Slider recebam cliques normalmente
         this._footer = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'qsu-media-footer',
             x_expand: true,
-            reactive: true,
         });
-        this._footer.add_action(new Clutter.ClickGesture());
-        this._connect(this._footer, 'button-press-event', () => Clutter.EVENT_STOP);
-        this._connect(this._footer, 'button-release-event', () => Clutter.EVENT_STOP);
 
         // Linha de progresso: tempo atual + slider + duração total
         this._progressRow = new St.BoxLayout({

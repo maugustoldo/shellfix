@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <enum id="org.gnome.shell.extensions.quick-settings-unified.SectionOrder">
+    <value nick="calendar-first" value="0"/>
+    <value nick="notifications-first" value="1"/>
+  </enum>
+
+  <schema id="org.gnome.shell.extensions.quick-settings-unified"
+          path="/org/gnome/shell/extensions/quick-settings-unified/">
+    <key name="compact-toggles" type="b">
+      <default>true</default>
+      <summary>Toggles compactos</summary>
+      <description>Exibe os botões das Configurações Rápidas apenas com ícone (4 colunas) em vez de ícone com título e descrição (2 colunas).</description>
+    </key>
+
+    <key name="calendar-collapsed-by-default" type="b">
+      <default>true</default>
+      <summary>Calendário recolhido por padrão</summary>
+      <description>Abre o menu com a grade do calendário oculta, exibindo apenas a data clicável para expandir.</description>
+    </key>
+
+    <key name="section-order" enum="org.gnome.shell.extensions.quick-settings-unified.SectionOrder">
+      <default>'calendar-first'</default>
+      <summary>Ordem das seções</summary>
+      <description>Define se o calendário aparece antes das notificações ou se as notificações vêm primeiro.</description>
+    </key>
+  </schema>
+</schemalist>

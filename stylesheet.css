@@ -24,7 +24,7 @@
 .qsu-compact-toggle.quick-toggle,
 .qsu-compact-toggle.quick-toggle-has-menu {
     min-width: 0;
-    max-width: none;
+    max-width: 9999px;
     min-height: 2.9em;
 }
 
@@ -44,7 +44,7 @@
 
 .qsu-compact-toggle.quick-toggle-has-menu .quick-toggle {
     min-width: 0;
-    max-width: none;
+    max-width: 9999px;
 }
 
 .qsu-compact-toggle.quick-toggle-has-menu .quick-toggle > StBoxLayout,
@@ -153,6 +153,13 @@
     border-width: 0;
     margin: 0;
     padding: 0;
+}
+
+/* Remove a margem lateral de 12px reservada à scrollbar original no DateMenu */
+.qsu-notifications-section .message-view:ltr,
+.qsu-notifications-section .message-view:rtl {
+    margin-left: 0;
+    margin-right: 0;
 }
 
 .qsu-notifications-section .message-list .message-list-placeholder {

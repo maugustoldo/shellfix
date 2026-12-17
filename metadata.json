@@ -3,5 +3,6 @@
   "name": "Quick Settings Unified",
   "description": "Mescla a data, o calendário e as notificações abaixo das Configurações Rápidas e move o relógio com indicador de notificações para os ícones de status.",
   "shell-version": ["51"],
-  "version": 1
+  "settings-schema": "org.gnome.shell.extensions.quick-settings-unified",
+  "version": 2
 }

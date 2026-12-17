@@ -39,9 +39,10 @@ class WidthMatchedBox extends St.BoxLayout {
  * painéis criados pelo Dash to Panel em múltiplos monitores).
  */
 class PanelMerger {
-    constructor(panel, extensionPath) {
+    constructor(panel, extensionPath, settings) {
         this._panel = panel;
         this._extensionPath = extensionPath;
+        this._settings = settings;
         this._quickSettings = panel?.statusArea?.quickSettings ?? null;
         this._dateMenu = panel?.statusArea?.dateMenu ?? null;
 
@@ -58,10 +59,14 @@ class PanelMerger {
 
         this._scrollView = null;
         this._unifiedContainer = null;
+        this._calendarSection = null;
+        this._middleSeparator = null;
+        this._notificationsSection = null;
         this._origDateMenuVisible = true;
         this._origMsgScrollPolicy = null;
 
         // Estado original dos toggles compactos e grid
+        this._compactModeActive = false;
         this._origNColumns = 2;
         this._origColSpans = new Map();
         this._compactToggles = new Map();
@@ -74,7 +79,8 @@ class PanelMerger {
         this._origCalVisible = true;
         this._origDateReactive = true;
         this._origDateCanFocus = true;
-        this._calendarExpanded = false;
+        this._calendarCollapsedByDefault = settings.get_boolean('calendar-collapsed-by-default');
+        this._calendarExpanded = !this._calendarCollapsedByDefault;
         this._calendarChevron = null;
 
         // Estado original do botão limpar
@@ -119,8 +125,8 @@ class PanelMerger {
                 dm.container.hide();
         });
 
-        // 3. Toggles compactos (apenas ícone, sem título/descrição) em grade de 4 colunas
-        this._setupCompactToggles(menu);
+        // 3. Toggles compactos ou normais conforme preferência
+        this.applyCompactToggles(this._settings.get_boolean('compact-toggles'));
 
         // 4. Envolver menu.box em um St.ScrollView para rolagem única e suave
         this._scrollView = new St.ScrollView({
@@ -150,19 +156,18 @@ class PanelMerger {
             x_expand: true,
         });
 
-        // Separador discreto entre toggles e calendário
+        // Separador discreto entre toggles e a primeira seção
         this._unifiedContainer.add_child(new St.Widget({
             style_class: 'qsu-separator',
             x_expand: true,
         }));
 
-        // Seção do calendário (cabeçalho clicável com data + grade colapsada por padrão)
-        const calendarSection = new St.BoxLayout({
+        // Seção do calendário (cabeçalho clicável com data + grade colapsável)
+        this._calendarSection = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'qsu-calendar-section',
             x_expand: true,
         });
-        this._unifiedContainer.add_child(calendarSection);
 
         if (dm._date) {
             const headerBtn = new St.Button({
@@ -196,32 +201,31 @@ class PanelMerger {
                 this._setCalendarExpanded(!this._calendarExpanded);
             });
 
-            calendarSection.add_child(headerBtn);
+            this._calendarSection.add_child(headerBtn);
         }
 
         if (dm._calendar) {
-            this._reparent(dm._calendar, calendarSection);
+            this._reparent(dm._calendar, this._calendarSection);
             this._setupExpandedCalendar(dm._calendar);
             this._origCalVisible = dm._calendar.visible;
-            this._setCalendarExpanded(false);
+            this._setCalendarExpanded(!this._calendarCollapsedByDefault);
         }
 
-        // Separador discreto entre calendário e notificações
-        this._unifiedContainer.add_child(new St.Widget({
+        // Separador discreto entre as duas seções
+        this._middleSeparator = new St.Widget({
             style_class: 'qsu-separator',
             x_expand: true,
-        }));
+        });
 
         // Seção de notificações (inclui controles de mídia aprimorados com barra de progresso)
-        const notificationsSection = new St.BoxLayout({
+        this._notificationsSection = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'qsu-notifications-section',
             x_expand: true,
         });
-        this._unifiedContainer.add_child(notificationsSection);
 
         if (dm._messageList) {
-            this._reparent(dm._messageList, notificationsSection);
+            this._reparent(dm._messageList, this._notificationsSection);
             dm._messageList.setCaptureContainer(menu.actor);
 
             // Desativar scroll interno aninhado para que o menu inteiro role de forma única
@@ -237,6 +241,9 @@ class PanelMerger {
             this._setupMediaEnhancers(dm._messageList);
         }
 
+        // Aplicar ordem escolhida (calendário primeiro ou notificações primeiro)
+        this.applySectionOrder(this._settings.get_string('section-order'));
+
         menu.box.add_child(this._unifiedContainer);
         menu.box.add_style_class_name('qsu-quick-settings');
 
@@ -248,8 +255,8 @@ class PanelMerger {
             if (!isOpen)
                 return;
 
-            // Sempre abrir com calendário colapsado e data atualizada para hoje
-            this._setCalendarExpanded(false);
+            // Respeitar preferência de estado inicial do calendário e atualizar data para hoje
+            this._setCalendarExpanded(!this._calendarCollapsedByDefault);
             const now = new Date();
             dm._calendar?.setDate(now);
             dm._date?.setDate(now);
@@ -270,6 +277,49 @@ class PanelMerger {
         });
 
         this._applied = true;
+    }
+
+    applyCompactToggles(enabled) {
+        if (this._destroyed)
+            return;
+
+        const menu = this._quickSettings?.menu;
+        if (!menu?._grid)
+            return;
+
+        if (enabled && !this._compactModeActive)
+            this._setupCompactToggles(menu);
+        else if (!enabled && this._compactModeActive)
+            this._restoreCompactToggles(menu);
+    }
+
+    setCalendarCollapsedByDefault(collapsed) {
+        if (this._destroyed)
+            return;
+
+        this._calendarCollapsedByDefault = collapsed;
+        this._setCalendarExpanded(!collapsed);
+    }
+
+    applySectionOrder(order) {
+        if (this._destroyed || !this._unifiedContainer ||
+            !this._calendarSection || !this._middleSeparator || !this._notificationsSection)
+            return;
+
+        for (const actor of [this._calendarSection, this._middleSeparator, this._notificationsSection]) {
+            if (actor.get_parent() === this._unifiedContainer)
+                this._unifiedContainer.remove_child(actor);
+        }
+
+        if (order === 'notifications-first') {
+            this._unifiedContainer.add_child(this._notificationsSection);
+            this._unifiedContainer.add_child(this._middleSeparator);
+            this._unifiedContainer.add_child(this._calendarSection);
+        } else {
+            this._unifiedContainer.add_child(this._calendarSection);
+            this._unifiedContainer.add_child(this._middleSeparator);
+            this._unifiedContainer.add_child(this._notificationsSection);
+        }
     }
 
     _setCalendarExpanded(expanded) {
@@ -380,6 +430,8 @@ class PanelMerger {
             this._origColSpans.set(item, colSpan);
             this._compactToggleItem(item);
         };
+
+        this._compactModeActive = true;
     }
 
     _adaptGridItem(grid, child) {
@@ -428,7 +480,7 @@ class PanelMerger {
     }
 
     _restoreCompactToggles(menu) {
-        if (!menu?._grid)
+        if (!this._compactModeActive || !menu?._grid)
             return;
 
         if (this._origAddItem) {
@@ -474,6 +526,7 @@ class PanelMerger {
             }
         }
         this._origColSpans.clear();
+        this._compactModeActive = false;
     }
 
     _setupExpandedCalendar(calendar) {
@@ -827,6 +880,8 @@ class PanelMerger {
 
 export default class QuickSettingsUnifiedExtension extends Extension {
     enable() {
+        this._settings = this.getSettings();
+        this._settingsSignalIds = [];
         this._mergers = [];
         this._origToggleCalendar = null;
         this._origCloseCalendar = null;
@@ -847,6 +902,25 @@ export default class QuickSettingsUnifiedExtension extends Extension {
 
         this._setupPanels();
         this._watchDashToPanel();
+
+        // Aplicar alterações de preferências em tempo real
+        this._settingsSignalIds.push(
+            this._settings.connect('changed::compact-toggles', () => {
+                const enabled = this._settings.get_boolean('compact-toggles');
+                for (const merger of this._mergers)
+                    merger.applyCompactToggles(enabled);
+            }),
+            this._settings.connect('changed::calendar-collapsed-by-default', () => {
+                const collapsed = this._settings.get_boolean('calendar-collapsed-by-default');
+                for (const merger of this._mergers)
+                    merger.setCalendarCollapsedByDefault(collapsed);
+            }),
+            this._settings.connect('changed::section-order', () => {
+                const order = this._settings.get_string('section-order');
+                for (const merger of this._mergers)
+                    merger.applySectionOrder(order);
+            })
+        );
 
         // Caso o Dash to Panel seja ativado/desativado depois desta extensão
         this._extStateSignalId = Main.extensionManager.connect(
@@ -915,7 +989,7 @@ export default class QuickSettingsUnifiedExtension extends Extension {
             if (!dm || usedDateMenus.has(dm))
                 continue;
             usedDateMenus.add(dm);
-            this._mergers.push(new PanelMerger(panel, this.path));
+            this._mergers.push(new PanelMerger(panel, this.path, this._settings));
         }
     }
 
@@ -945,7 +1019,14 @@ export default class QuickSettingsUnifiedExtension extends Extension {
             this._dtpSignalId = null;
         }
 
+        if (this._settings && this._settingsSignalIds) {
+            for (const id of this._settingsSignalIds)
+                this._settings.disconnect(id);
+            this._settingsSignalIds = [];
+        }
+
         this._clearMergers();
+        this._settings = null;
 
         if (this._origToggleCalendar) {
             Main.panel.toggleCalendar = this._origToggleCalendar;
