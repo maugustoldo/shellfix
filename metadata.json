@@ -4,5 +4,6 @@
   "description": "Unifica calendário e notificações no menu das Configurações Rápidas, move o relógio para os ícones de status e reúne ajustes essenciais da barra, notificações e inicialização no GNOME 51.",
   "shell-version": ["51"],
   "settings-schema": "org.gnome.shell.extensions.quick-settings-unified",
+  "url": "https://github.com/maugustoldo/shellfix",
   "version": 3
 }
