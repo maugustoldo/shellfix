@@ -79,6 +79,24 @@
     icon-size: 18px;
 }
 
+/* Casca rolável do menu: mantém borda arredondada fixa e scrollbar sempre contida no quadro */
+.qsu-scrollview.popup-menu-content.quick-settings {
+    padding: 12px 0;
+    -st-vfade-offset: 28px;
+}
+
+.qsu-scrollview StScrollBar {
+    padding: 16px 4px 16px 0;
+}
+
+.qsu-scroll-inner.popup-menu-content.quick-settings {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 6px 18px;
+}
+
 /* Container unificado dentro do menu Quick Settings */
 .qsu-unified-container {
     spacing: 8px;
@@ -207,22 +225,22 @@
     font-size: 0.85em;
     font-weight: 700;
     color: rgba(255, 255, 255, 0.58);
-    background-color: transparent;
-    border: none;
-    box-shadow: none;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
     border-radius: 6px;
-    padding: 2px 6px;
+    padding: 2px 6px !important;
     min-width: 0;
 }
 
 .qsu-notifications-section .message-list-controls .qsu-clear-button.button:hover {
     color: #ffffff;
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 .qsu-notifications-section .message-list-controls .qsu-clear-button.button:active {
     color: #ffffff;
-    background-color: rgba(255, 255, 255, 0.14);
+    background-color: rgba(255, 255, 255, 0.14) !important;
 }
 
 /* Compensa o padding amplo de .quick-settings .button nos botões internos das notificações */

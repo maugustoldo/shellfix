@@ -130,9 +130,9 @@ class PanelMerger {
         // 3. Toggles compactos ou normais conforme preferência
         this.applyCompactToggles(this._settings.get_boolean('compact-toggles'));
 
-        // 4. Envolver menu.box em um St.ScrollView para rolagem única e suave
+        // 4. Envolver menu.box em um St.ScrollView com a moldura do menu fixa na casca externa
         this._scrollView = new St.ScrollView({
-            style_class: 'qsu-scrollview vfade',
+            style_class: 'popup-menu-content quick-settings qsu-scrollview vfade',
             hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: St.PolicyType.AUTOMATIC,
             overlay_scrollbars: true,
@@ -140,6 +140,7 @@ class PanelMerger {
         });
 
         menu._boxPointer.bin.set_child(null);
+        menu.box.add_style_class_name('qsu-scroll-inner');
         this._scrollView.set_child(menu.box);
         menu._boxPointer.bin.set_child(this._scrollView);
 
@@ -887,6 +888,7 @@ class PanelMerger {
         if (menu?.box) {
             try {
                 menu.box.remove_style_class_name('qsu-quick-settings');
+                menu.box.remove_style_class_name('qsu-scroll-inner');
             } catch {
                 // ignorar
             }
