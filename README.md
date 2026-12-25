@@ -2,6 +2,8 @@
 
 Extensão leve para o **GNOME Shell 51** que unifica o menu do relógio dentro das **Configurações Rápidas** e reúne ajustes práticos da barra superior, notificações, player de mídia, OSD e tela inicial — tudo configurável ao vivo e 100% reversível ao desativar.
 
+![ShellFix — Menu Rápido unificado](assets/mockup-menu.png)
+
 ---
 
 ## O que o ShellFix faz
@@ -108,6 +110,8 @@ gnome-extensions prefs quick-settings-unified@maugustoldo
 ```
 
 Todas as configurações são aplicadas **em tempo real** (exceto *Tela inicial ao entrar no sistema*, que passa a valer no próximo login).
+
+![ShellFix — Preferências ao vivo](assets/mockup-prefs.png)
 
 ---
 
