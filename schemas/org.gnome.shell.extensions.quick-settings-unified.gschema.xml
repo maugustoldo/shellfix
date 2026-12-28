@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <enum id="org.gnome.shell.extensions.quick-settings-unified.SectionOrder">
-    <value nick="calendar-first" value="0"/>
-    <value nick="notifications-first" value="1"/>
-  </enum>
-
   <enum id="org.gnome.shell.extensions.quick-settings-unified.WindowAttentionMode">
     <value nick="default" value="0"/>
     <value nick="focus" value="1"/>
@@ -41,18 +36,6 @@
       <default>true</default>
       <summary>Botões rápidos compactos</summary>
       <description>Exibe os botões das Configurações Rápidas apenas com ícone (4 por linha) em vez de ícone com texto (2 por linha).</description>
-    </key>
-
-    <key name="calendar-collapsed-by-default" type="b">
-      <default>true</default>
-      <summary>Abrir calendário recolhido</summary>
-      <description>Mostra apenas a data ao abrir o menu; clicar na data expande ou recolhe o mês.</description>
-    </key>
-
-    <key name="section-order" enum="org.gnome.shell.extensions.quick-settings-unified.SectionOrder">
-      <default>'calendar-first'</default>
-      <summary>Ordem de calendário e notificações</summary>
-      <description>Define se o calendário aparece antes das notificações ou o contrário.</description>
     </key>
 
     <key name="hide-weather" type="b">

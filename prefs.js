@@ -131,35 +131,10 @@ export default class ShellFixPreferences extends ExtensionPreferences {
         }
 
         const calendarGroup = new Adw.PreferencesGroup({
-            title: 'Calendário e Notificações no menu',
-            description: 'Controle como o calendário e a lista de notificações aparecem logo abaixo dos botões.',
+            title: 'Calendário',
+            description: 'O calendário abre isoladamente pelo botão no topo do menu. Ajuste abaixo o que fica ativo nele.',
         });
         menuPage.add(calendarGroup);
-
-        const calendarRow = new Adw.ComboRow({
-            title: 'Estado padrão do calendário',
-            subtitle: 'Mesmo recolhido, basta clicar na data para abrir ou fechar o mês',
-            model: Gtk.StringList.new([
-                'Recolhido',
-                'Aberto',
-            ]),
-        });
-        bindBoolComboRow(settings, 'calendar-collapsed-by-default', calendarRow, 0);
-        calendarGroup.add(calendarRow);
-
-        const orderRow = new Adw.ComboRow({
-            title: 'Ordem das seções do menu',
-            subtitle: 'Escolha o que fica logo abaixo dos botões rápidos',
-            model: Gtk.StringList.new([
-                'Primeiro o calendário',
-                'Primeiro as notificações',
-            ]),
-        });
-        bindEnumComboRow(settings, 'section-order', orderRow, [
-            'calendar-first',
-            'notifications-first',
-        ]);
-        calendarGroup.add(orderRow);
 
         addSwitchRow(
             calendarGroup,
