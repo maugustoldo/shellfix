@@ -81,12 +81,12 @@
 
 /* Casca rolável do menu: mantém borda arredondada fixa e scrollbar sempre contida no quadro */
 .qsu-scrollview.popup-menu-content.quick-settings {
-    padding: 12px 0;
-    -st-vfade-offset: 28px;
+    padding: 0;
+    -st-vfade-offset: 24px;
 }
 
 .qsu-scrollview StScrollBar {
-    padding: 16px 4px 16px 0;
+    padding: 28px 4px 28px 0;
 }
 
 .qsu-scroll-inner.popup-menu-content.quick-settings {
@@ -94,7 +94,7 @@
     border: none;
     box-shadow: none;
     border-radius: 0;
-    padding: 6px 18px;
+    padding: 18px;
 }
 
 /* Container unificado dentro do menu Quick Settings */
