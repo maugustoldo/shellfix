@@ -235,10 +235,34 @@
     margin-bottom: 12px !important;
 }
 
-/* Aprimoramento do card de mídia (progresso MPRIS + botões centralizados abaixo da capa/título) */
-.qsu-media-footer {
+/* Aprimoramento compacto do card de mídia (botões no cabeçalho + barra de progresso abaixo) */
+.qsu-notifications-section .qsu-media-message.message {
+    padding: 10px 12px;
+}
+
+.qsu-notifications-section .qsu-media-message .message-header {
+    margin-bottom: 4px;
+}
+
+.qsu-notifications-section .qsu-media-message .message-icon {
+    icon-size: 40px;
+}
+
+.qsu-media-controls {
     spacing: 4px;
-    padding-top: 8px;
+}
+
+.qsu-media-controls .message-media-control {
+    padding: 4px 6px;
+    border-radius: 999px;
+}
+
+.qsu-media-controls .message-media-control StIcon {
+    icon-size: 15px;
+}
+
+.qsu-media-footer {
+    padding-top: 6px;
 }
 
 .qsu-media-progress-row {
@@ -247,25 +271,15 @@
 }
 
 .qsu-media-time {
-    font-size: 0.8em;
+    font-size: 0.78em;
     font-feature-settings: "tnum";
     color: rgba(255, 255, 255, 0.65);
-    min-width: 2.6em;
+    min-width: 2.5em;
     text-align: center;
 }
 
 .qsu-media-slider {
     -barlevel-height: 4px;
-    -slider-handle-radius: 6px;
-    height: 18px;
-}
-
-.qsu-media-controls {
-    spacing: 12px;
-    padding-top: 2px;
-}
-
-.qsu-media-controls .message-media-control {
-    padding: 6px 12px;
-    border-radius: 999px;
+    -slider-handle-radius: 5.5px;
+    height: 16px;
 }
