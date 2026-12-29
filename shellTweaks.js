@@ -701,9 +701,12 @@ export class ShellTweaks {
                 state.eventsHidden = true;
             } else if (!hideEvents && state.eventsHidden) {
                 dm._getEventSource = state.origGetEventSource;
-                if (dm._eventsItem && state.origEventsSync) {
-                    dm._eventsItem._sync = state.origEventsSync;
-                    dm._eventsItem._sync();
+                if (dm._eventsItem) {
+                    if (state.origEventsSync) {
+                        dm._eventsItem._sync = state.origEventsSync;
+                        dm._eventsItem._sync();
+                    }
+                    dm._eventsItem.visible = true;
                 }
                 dm._sessionUpdated();
                 state.eventsHidden = false;
@@ -720,9 +723,12 @@ export class ShellTweaks {
                 }
                 if (state.eventsHidden) {
                     dm._getEventSource = state.origGetEventSource;
-                    if (dm._eventsItem && state.origEventsSync) {
-                        dm._eventsItem._sync = state.origEventsSync;
-                        dm._eventsItem._sync();
+                    if (dm._eventsItem) {
+                        if (state.origEventsSync) {
+                            dm._eventsItem._sync = state.origEventsSync;
+                            dm._eventsItem._sync();
+                        }
+                        dm._eventsItem.visible = true;
                     }
                     dm._sessionUpdated();
                 }

@@ -273,6 +273,23 @@ class PanelMerger {
         this._setupExpandedCalendar(dm._calendar);
         dm._calendar.visible = true;
 
+        // Trazer também Eventos do dia e Previsão do tempo para o submenu do calendário
+        // (respeitam em tempo real as opções "Ocultar previsão do tempo" e "Desativar eventos")
+        if (dm._eventsItem) {
+            this._reparent(dm._eventsItem, calWrap);
+            dm._eventsItem.x_expand = true;
+            this._connect(dm._eventsItem, 'clicked', () => {
+                Main.panel.closeQuickSettings();
+            });
+        }
+        if (dm._weatherItem) {
+            this._reparent(dm._weatherItem, calWrap);
+            dm._weatherItem.x_expand = true;
+            this._connect(dm._weatherItem, 'clicked', () => {
+                Main.panel.closeQuickSettings();
+            });
+        }
+
         // Registrar submenu no overlay nativo do QuickSettingsMenu (mesma mecânica do botão Energia)
         this._origSystemItemMenu = systemItem.menu;
         menu._overlay.add_child(this._calendarBtn.menu.actor);
@@ -301,6 +318,7 @@ class PanelMerger {
                 const now = new Date();
                 dm._calendar?.setDate(now);
                 dm._date?.setDate(now);
+                dm._eventsItem?.setDate(now);
                 this._updateCalendarHeader(now);
             }
         });
