@@ -73,6 +73,7 @@ class PanelMerger {
         // Botão de calendário na barra do topo + submenu overlay isolado
         this._calendarBtn = null;
         this._todayBtn = null;
+        this._origSystemItemMenu = null;
         this._calendarAttached = false;
         this._origCalXExpand = false;
         this._origCalHomogeneous = false;
@@ -273,9 +274,26 @@ class PanelMerger {
         dm._calendar.visible = true;
 
         // Registrar submenu no overlay nativo do QuickSettingsMenu (mesma mecânica do botão Energia)
+        this._origSystemItemMenu = systemItem.menu;
         menu._overlay.add_child(this._calendarBtn.menu.actor);
 
+        // Se o menu de Energia abrir, garantir que systemItem.menu aponte para ele
+        if (this._origSystemItemMenu) {
+            this._connect(this._origSystemItemMenu, 'open-state-changed', (_m, isOpen) => {
+                if (isOpen && !this._destroyed) {
+                    if (this._calendarBtn?.menu?.isOpen)
+                        this._calendarBtn.menu.close({animate: false});
+                    systemItem.menu = this._origSystemItemMenu;
+                    menu._grid?.layout_manager?.layout_changed();
+                }
+            });
+        }
+
         this._connect(this._calendarBtn.menu, 'open-state-changed', (_m, isOpen) => {
+            // QuickSettingsLayout só abre espaço sob a linha 0 quando systemItem.menu.actor.visible é true
+            systemItem.menu = isOpen ? this._calendarBtn.menu : this._origSystemItemMenu;
+            menu._grid?.layout_manager?.layout_changed();
+
             menu._setDimmed(isOpen);
             menu._activeMenu = isOpen ? this._calendarBtn.menu : null;
 
@@ -295,14 +313,24 @@ class PanelMerger {
         });
 
         this._connect(this._calendarBtn, 'clicked', () => {
+            if (this._calendarBtn.menu.isOpen) {
+                this._calendarBtn.menu.close();
+                return;
+            }
+            if (this._origSystemItemMenu?.isOpen)
+                this._origSystemItemMenu.close({animate: false});
             if (this._scrollView?.vadjustment)
                 this._scrollView.vadjustment.value = 0;
+            systemItem.menu = this._calendarBtn.menu;
+            menu._grid?.layout_manager?.layout_changed();
             menu._grid?.notify('x');
             menu._grid?.notify('y');
             this._calendarBtn.menu.open();
         });
 
         this._connect(this._calendarBtn, 'popup-menu', () => {
+            systemItem.menu = this._calendarBtn.menu;
+            menu._grid?.layout_manager?.layout_changed();
             this._calendarBtn.menu.open();
         });
 
@@ -829,13 +857,23 @@ class PanelMerger {
             this._clockBox = null;
         }
 
-        // 3. Fechar submenu do calendário e restaurar componentes internos
+        // 3. Fechar submenu do calendário e restaurar systemItem.menu original
+        const systemItem = qs?._system?._systemItem;
         if (this._calendarBtn?.menu) {
             try {
                 this._calendarBtn.menu.close({animate: false});
             } catch {
                 // ignorar
             }
+        }
+        if (systemItem && this._origSystemItemMenu) {
+            try {
+                systemItem.menu = this._origSystemItemMenu;
+                menu?._grid?.layout_manager?.layout_changed();
+            } catch {
+                // ignorar
+            }
+            this._origSystemItemMenu = null;
         }
 
         this._destroyMediaEnhancers();
