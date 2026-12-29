@@ -235,7 +235,7 @@
     margin-bottom: 12px !important;
 }
 
-/* Aprimoramento compacto do card de mídia (botões no cabeçalho + barra de progresso abaixo) */
+/* Aprimoramento compacto do card de mídia (botões à esquerda da barra de progresso na mesma linha) */
 .qsu-notifications-section .qsu-media-message.message {
     padding: 10px 12px;
 }
@@ -248,33 +248,34 @@
     icon-size: 40px;
 }
 
+.qsu-media-footer {
+    spacing: 8px;
+    padding-top: 6px;
+}
+
 .qsu-media-controls {
-    spacing: 4px;
+    spacing: 2px;
 }
 
 .qsu-media-controls .message-media-control {
-    padding: 4px 6px;
+    padding: 3px 5px;
     border-radius: 999px;
 }
 
 .qsu-media-controls .message-media-control StIcon {
-    icon-size: 15px;
-}
-
-.qsu-media-footer {
-    padding-top: 6px;
+    icon-size: 14px;
 }
 
 .qsu-media-progress-row {
-    spacing: 8px;
-    padding: 0 2px;
+    spacing: 6px;
+    padding: 0;
 }
 
 .qsu-media-time {
     font-size: 0.78em;
     font-feature-settings: "tnum";
     color: rgba(255, 255, 255, 0.65);
-    min-width: 2.5em;
+    min-width: 2.3em;
     text-align: center;
 }
 

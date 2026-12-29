@@ -92,14 +92,28 @@ export class MediaMessageEnhancer {
 
         this._msg.add_style_class_name('qsu-media-message');
 
-        // Footer sem bloqueio de eventos para que os botões nativos (⏮ ⏸ ⏭) e o Slider recebam cliques normalmente
+        // Footer horizontal: [⏮ ⏸ ⏭] à esquerda + [0:20 ──●── 3:42] expandindo à direita
         this._footer = new St.BoxLayout({
-            orientation: Clutter.Orientation.VERTICAL,
+            orientation: Clutter.Orientation.HORIZONTAL,
             style_class: 'qsu-media-footer',
             x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER,
         });
 
-        // Linha de progresso: tempo atual + slider + duração total
+        // Reparentar os controles nativos (⏮ ⏸ ⏭) para a esquerda da barra de progresso
+        this._origControlsParent = mediaControls.get_parent();
+        if (this._origControlsParent) {
+            this._origControlsIndex = this._origControlsParent.get_children().indexOf(mediaControls);
+            this._origControlsParent.remove_child(mediaControls);
+        }
+
+        mediaControls.add_style_class_name('qsu-media-controls');
+        mediaControls.x_expand = false;
+        mediaControls.x_align = Clutter.ActorAlign.START;
+        mediaControls.y_align = Clutter.ActorAlign.CENTER;
+        this._footer.add_child(mediaControls);
+
+        // Linha de progresso: tempo atual + slider + duração total (à direita dos botões)
         this._progressRow = new St.BoxLayout({
             style_class: 'qsu-media-progress-row',
             x_expand: true,
@@ -129,32 +143,7 @@ export class MediaMessageEnhancer {
         this._progressRow.add_child(this._durationLabel);
         this._footer.add_child(this._progressRow);
 
-        // Reparentar os controles nativos (⏮ ⏸ ⏭) para o canto direito do cabeçalho ("🎵 App")
-        this._origControlsParent = mediaControls.get_parent();
-        if (this._origControlsParent) {
-            this._origControlsIndex = this._origControlsParent.get_children().indexOf(mediaControls);
-            this._origControlsParent.remove_child(mediaControls);
-        }
-
-        mediaControls.add_style_class_name('qsu-media-controls');
-        mediaControls.x_expand = false;
-        mediaControls.x_align = Clutter.ActorAlign.END;
-        mediaControls.y_align = Clutter.ActorAlign.CENTER;
-
-        const header = this._msg._header;
-        if (header) {
-            if (header.expandButton && header.expandButton.get_parent() === header)
-                header.insert_child_below(mediaControls, header.expandButton);
-            else
-                header.add_child(mediaControls);
-        } else {
-            this._footer.add_child(mediaControls);
-        }
-
-        // Ocultar footer inteiro quando a mídia não tiver duração (ex.: stream/rádio ao vivo)
-        this._footer.visible = false;
-
-        // Inserir footer (somente barra de progresso) antes do _actionBin (ou ao final do vbox)
+        // Inserir footer antes do _actionBin (ou ao final do vbox)
         if (this._msg._actionBin && this._msg._actionBin.get_parent() === vbox)
             vbox.insert_child_below(this._footer, this._msg._actionBin);
         else
@@ -381,8 +370,6 @@ export class MediaMessageEnhancer {
 
         const hasLength = this._lengthUs > 0;
         this._progressRow.visible = hasLength;
-        if (this._footer)
-            this._footer.visible = hasLength;
         if (!hasLength)
             return;
 
