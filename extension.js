@@ -70,9 +70,15 @@ class PanelMerger {
         this._origAddItem = null;
         this._origInsertItemBefore = null;
 
-        // Botão de calendário na barra do topo + submenu overlay isolado
+        // Botão de calendário na barra do topo + submenu overlay isolado com páginas
         this._calendarBtn = null;
         this._todayBtn = null;
+        this._calTabsBox = null;
+        this._calTab1Btn = null;
+        this._calTab2Btn = null;
+        this._calPage1 = null;
+        this._calPage2 = null;
+        this._calActivePage = 0;
         this._origSystemItemMenu = null;
         this._calendarAttached = false;
         this._origCalXExpand = false;
@@ -260,7 +266,7 @@ class PanelMerger {
         this._calendarBtn.menu.addHeaderSuffix(this._todayBtn);
         this._calendarBtn.menu.box.add_style_class_name('qsu-calendar-menu');
 
-        // Container do calendário dentro do submenu isolado
+        // Container do calendário dentro do submenu isolado (com 2 páginas: Calendário | Agenda e Clima)
         const calWrap = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'qsu-calendar-section',
@@ -268,27 +274,73 @@ class PanelMerger {
         });
         this._calendarBtn.menu.box.add_child(calWrap);
 
+        // Barra de abas (só aparece quando Eventos e/ou Clima estiverem ativos)
+        this._calTabsBox = new St.BoxLayout({
+            style_class: 'qsu-cal-tabs',
+            x_expand: true,
+        });
+
+        this._calTab1Btn = new St.Button({
+            style_class: 'qsu-cal-tab',
+            label: 'Calendário',
+            can_focus: true,
+            x_expand: true,
+        });
+        this._calTab2Btn = new St.Button({
+            style_class: 'qsu-cal-tab',
+            label: 'Agenda e Clima',
+            can_focus: true,
+            x_expand: true,
+        });
+
+        this._connect(this._calTab1Btn, 'clicked', () => this._setCalendarPage(0));
+        this._connect(this._calTab2Btn, 'clicked', () => this._setCalendarPage(1));
+
+        this._calTabsBox.add_child(this._calTab1Btn);
+        this._calTabsBox.add_child(this._calTab2Btn);
+        calWrap.add_child(this._calTabsBox);
+
+        // Página 1: Grade do calendário
+        this._calPage1 = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
+            style_class: 'qsu-cal-page',
+            x_expand: true,
+        });
+        calWrap.add_child(this._calPage1);
+
         this._origCalVisible = dm._calendar.visible;
-        this._reparent(dm._calendar, calWrap);
+        this._reparent(dm._calendar, this._calPage1);
         this._setupExpandedCalendar(dm._calendar);
         dm._calendar.visible = true;
 
-        // Trazer também Eventos do dia e Previsão do tempo para o submenu do calendário
-        // (respeitam em tempo real as opções "Ocultar previsão do tempo" e "Desativar eventos")
+        // Página 2: Compromissos (Eventos) e Meteorologia (Clima)
+        this._calPage2 = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
+            style_class: 'qsu-cal-page qsu-cal-details-page',
+            x_expand: true,
+            visible: false,
+        });
+        calWrap.add_child(this._calPage2);
+
         if (dm._eventsItem) {
-            this._reparent(dm._eventsItem, calWrap);
+            this._reparent(dm._eventsItem, this._calPage2);
             dm._eventsItem.x_expand = true;
             this._connect(dm._eventsItem, 'clicked', () => {
                 Main.panel.closeQuickSettings();
             });
+            this._connect(dm._eventsItem, 'notify::visible', () => this.syncCalendarTabs());
         }
         if (dm._weatherItem) {
-            this._reparent(dm._weatherItem, calWrap);
+            this._reparent(dm._weatherItem, this._calPage2);
             dm._weatherItem.x_expand = true;
             this._connect(dm._weatherItem, 'clicked', () => {
                 Main.panel.closeQuickSettings();
             });
+            this._connect(dm._weatherItem, 'notify::visible', () => this.syncCalendarTabs());
         }
+
+        this._setCalendarPage(0);
+        this.syncCalendarTabs();
 
         // Registrar submenu no overlay nativo do QuickSettingsMenu (mesma mecânica do botão Energia)
         this._origSystemItemMenu = systemItem.menu;
@@ -320,6 +372,8 @@ class PanelMerger {
                 dm._date?.setDate(now);
                 dm._eventsItem?.setDate(now);
                 this._updateCalendarHeader(now);
+                this.syncCalendarTabs();
+                this._setCalendarPage(0);
             }
         });
 
@@ -385,6 +439,51 @@ class PanelMerger {
         this._calendarBtn.menu.setHeader('x-office-calendar-symbolic', dateStr, capDay);
         if (this._todayBtn)
             this._todayBtn.visible = !isToday;
+    }
+
+    _setCalendarPage(index) {
+        if (!this._calPage1 || !this._calPage2 || this._destroyed)
+            return;
+
+        const target = index === 1 && this._calTabsBox?.visible ? 1 : 0;
+        this._calActivePage = target;
+
+        this._calPage1.visible = target === 0;
+        this._calPage2.visible = target === 1;
+
+        if (target === 0) {
+            this._calTab1Btn?.add_style_class_name('active');
+            this._calTab2Btn?.remove_style_class_name('active');
+        } else {
+            this._calTab1Btn?.remove_style_class_name('active');
+            this._calTab2Btn?.add_style_class_name('active');
+        }
+    }
+
+    syncCalendarTabs() {
+        if (!this._calTabsBox || this._destroyed)
+            return;
+
+        const dm = this._dateMenu;
+        const hasEvents = !this._settings.get_boolean('hide-events') &&
+            Boolean(dm?._eventsItem?.visible);
+        const hasWeather = !this._settings.get_boolean('hide-weather') &&
+            Boolean(dm?._weatherItem?.visible);
+
+        const showTabs = hasEvents || hasWeather;
+        this._calTabsBox.visible = showTabs;
+
+        if (this._calTab2Btn) {
+            if (hasEvents && hasWeather)
+                this._calTab2Btn.label = 'Agenda e Clima';
+            else if (hasEvents)
+                this._calTab2Btn.label = 'Compromissos';
+            else if (hasWeather)
+                this._calTab2Btn.label = 'Clima';
+        }
+
+        if (!showTabs && this._calActivePage === 1)
+            this._setCalendarPage(0);
     }
 
     applyCompactToggles(enabled) {
@@ -943,6 +1042,11 @@ class PanelMerger {
             }
             this._calendarBtn = null;
             this._todayBtn = null;
+            this._calTabsBox = null;
+            this._calTab1Btn = null;
+            this._calTab2Btn = null;
+            this._calPage1 = null;
+            this._calPage2 = null;
             this._calendarAttached = false;
         }
 
@@ -1021,6 +1125,14 @@ export default class QuickSettingsUnifiedExtension extends Extension {
                 const enabled = this._settings.get_boolean('compact-toggles');
                 for (const merger of this._mergers)
                     merger.applyCompactToggles(enabled);
+            }),
+            this._settings.connect('changed::hide-events', () => {
+                for (const merger of this._mergers)
+                    merger.syncCalendarTabs();
+            }),
+            this._settings.connect('changed::hide-weather', () => {
+                for (const merger of this._mergers)
+                    merger.syncCalendarTabs();
             })
         );
 

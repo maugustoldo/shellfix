@@ -110,10 +110,42 @@
     margin: 1px 10px;
 }
 
-/* Submenu isolado do calendário (aberto pelo botão no topo do menu) */
+/* Submenu isolado do calendário (com 2 páginas: Calendário | Agenda e Clima) */
 .qsu-calendar-menu .qsu-calendar-section {
     spacing: 4px;
     padding-top: 6px;
+}
+
+.qsu-cal-tabs {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-radius: 999px;
+    padding: 3px;
+    spacing: 4px;
+    margin: 2px 0 8px 0;
+}
+
+.qsu-cal-tab {
+    font-size: 0.85em;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.65);
+    background-color: transparent;
+    border-radius: 999px;
+    padding: 5px 10px;
+    transition-duration: 150ms;
+}
+
+.qsu-cal-tab:hover {
+    color: rgba(255, 255, 255, 0.9);
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.qsu-cal-tab.active {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.qsu-cal-details-page {
+    spacing: 8px;
 }
 
 .qsu-calendar-today-pill {
@@ -149,13 +181,13 @@
     padding: 4px 10px;
 }
 
-/* Cards de Eventos e Previsão do tempo dentro do submenu do calendário */
+/* Cards de Eventos e Previsão do tempo na página 2 do submenu do calendário */
 .qsu-calendar-menu .events-button,
 .qsu-calendar-menu .weather-button {
     background-color: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.05);
     border-radius: 12px;
-    margin: 6px 0 0 0;
+    margin: 0;
     padding: 10px 12px;
 }
 
