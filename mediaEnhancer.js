@@ -56,6 +56,7 @@ export class MediaMessageEnhancer {
         this._updatingSlider = false;
         this._tickId = 0;
         this._seekedSubId = 0;
+        this._cancellable = new Gio.Cancellable();
         this._signals = [];
 
         this._origControlsParent = null;
@@ -267,7 +268,7 @@ export class MediaMessageEnhancer {
             new GLib.VariantType('(a{sv})'),
             Gio.DBusCallFlags.NONE,
             1500,
-            null,
+            this._cancellable,
             (conn, res) => {
                 if (this._destroyed)
                     return;
@@ -325,7 +326,7 @@ export class MediaMessageEnhancer {
                 null,
                 Gio.DBusCallFlags.NONE,
                 1500,
-                null,
+                this._cancellable,
                 (conn, res) => {
                     try {
                         conn.call_finish(res);
@@ -353,7 +354,7 @@ export class MediaMessageEnhancer {
             null,
             Gio.DBusCallFlags.NONE,
             1500,
-            null,
+            this._cancellable,
             (conn, res) => {
                 try {
                     conn.call_finish(res);
@@ -430,6 +431,11 @@ export class MediaMessageEnhancer {
         this._destroyed = true;
 
         this._stopTimer();
+
+        if (this._cancellable) {
+            this._cancellable.cancel();
+            this._cancellable = null;
+        }
 
         if (this._seekedSubId) {
             try {

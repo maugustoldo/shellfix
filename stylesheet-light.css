@@ -1,0 +1,335 @@
+/* ShellFix - GNOME Shell 51 (Light Theme) */
+
+/* Clock and notification indicator inside Quick Settings status icons */
+.qsu-clock-box {
+    spacing: 4px;
+    margin-left: 6px;
+}
+
+.qsu-clock-label {
+    font-weight: 700;
+}
+
+.qsu-clock-box .qsu-notif-dot {
+    icon-size: 10px;
+}
+
+/* Custom top bar icon size (10px to 24px) */
+.qsu-panel-icon-size-10 .system-status-icon, .qsu-panel-icon-size-10 .panel-button StIcon { icon-size: 10px; }
+.qsu-panel-icon-size-11 .system-status-icon, .qsu-panel-icon-size-11 .panel-button StIcon { icon-size: 11px; }
+.qsu-panel-icon-size-12 .system-status-icon, .qsu-panel-icon-size-12 .panel-button StIcon { icon-size: 12px; }
+.qsu-panel-icon-size-13 .system-status-icon, .qsu-panel-icon-size-13 .panel-button StIcon { icon-size: 13px; }
+.qsu-panel-icon-size-14 .system-status-icon, .qsu-panel-icon-size-14 .panel-button StIcon { icon-size: 14px; }
+.qsu-panel-icon-size-15 .system-status-icon, .qsu-panel-icon-size-15 .panel-button StIcon { icon-size: 15px; }
+.qsu-panel-icon-size-16 .system-status-icon, .qsu-panel-icon-size-16 .panel-button StIcon { icon-size: 16px; }
+.qsu-panel-icon-size-17 .system-status-icon, .qsu-panel-icon-size-17 .panel-button StIcon { icon-size: 17px; }
+.qsu-panel-icon-size-18 .system-status-icon, .qsu-panel-icon-size-18 .panel-button StIcon { icon-size: 18px; }
+.qsu-panel-icon-size-19 .system-status-icon, .qsu-panel-icon-size-19 .panel-button StIcon { icon-size: 19px; }
+.qsu-panel-icon-size-20 .system-status-icon, .qsu-panel-icon-size-20 .panel-button StIcon { icon-size: 20px; }
+.qsu-panel-icon-size-21 .system-status-icon, .qsu-panel-icon-size-21 .panel-button StIcon { icon-size: 21px; }
+.qsu-panel-icon-size-22 .system-status-icon, .qsu-panel-icon-size-22 .panel-button StIcon { icon-size: 22px; }
+.qsu-panel-icon-size-23 .system-status-icon, .qsu-panel-icon-size-23 .panel-button StIcon { icon-size: 23px; }
+.qsu-panel-icon-size-24 .system-status-icon, .qsu-panel-icon-size-24 .panel-button StIcon { icon-size: 24px; }
+
+/* 4-column icon-only compact toggle grid */
+.qsu-compact-grid {
+    spacing-rows: 10px;
+    spacing-columns: 8px;
+}
+
+.qsu-compact-toggle,
+.qsu-compact-toggle.quick-toggle,
+.qsu-compact-toggle.quick-toggle-has-menu {
+    min-width: 0;
+    max-width: 9999px;
+    min-height: 2.9em;
+}
+
+.qsu-compact-toggle > StBoxLayout {
+    padding: 0 10px;
+    spacing: 0;
+}
+
+.qsu-compact-toggle:ltr > StBoxLayout,
+.qsu-compact-toggle:rtl > StBoxLayout {
+    padding: 0 10px;
+}
+
+.qsu-compact-toggle.quick-toggle-has-menu > StBoxLayout {
+    padding: 0;
+}
+
+.qsu-compact-toggle.quick-toggle-has-menu .quick-toggle {
+    min-width: 0;
+    max-width: 9999px;
+}
+
+.qsu-compact-toggle.quick-toggle-has-menu .quick-toggle > StBoxLayout,
+.qsu-compact-toggle.quick-toggle-has-menu .quick-toggle:ltr > StBoxLayout,
+.qsu-compact-toggle.quick-toggle-has-menu .quick-toggle:rtl > StBoxLayout {
+    padding: 0 10px;
+    spacing: 0;
+}
+
+.qsu-compact-toggle.quick-toggle-has-menu .quick-toggle-menu-button {
+    padding: 6px 8px 6px 6px;
+}
+
+.qsu-compact-toggle .quick-toggle-icon {
+    icon-size: 18px;
+}
+
+/* Scrollable outer frame: keeps rounded border fixed and scrollbar inside */
+.qsu-scrollview.popup-menu-content.quick-settings {
+    padding: 0;
+    -st-vfade-offset: 24px;
+}
+
+.qsu-scrollview StScrollBar {
+    padding: 28px 4px 28px 0;
+}
+
+.qsu-scroll-inner.popup-menu-content.quick-settings {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 18px;
+}
+
+/* Unified container below Quick Settings grid */
+.qsu-unified-container {
+    spacing: 8px;
+    margin-top: 10px;
+}
+
+/* Subtle separator (Light theme) */
+.qsu-separator {
+    height: 1px;
+    background-color: rgba(0, 0, 0, 0.08);
+    margin: 1px 10px;
+}
+
+/* Isolated calendar submenu with 2 pages (Light theme) */
+.qsu-calendar-menu .qsu-calendar-section {
+    spacing: 4px;
+    padding-top: 6px;
+}
+
+.qsu-cal-tabs {
+    background-color: rgba(0, 0, 0, 0.06);
+    border-radius: 999px;
+    padding: 3px;
+    spacing: 4px;
+    margin: 2px 0 8px 0;
+}
+
+.qsu-cal-tab {
+    font-size: 0.85em;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.62);
+    background-color: transparent;
+    border-radius: 999px;
+    padding: 5px 10px;
+    transition-duration: 150ms;
+}
+
+.qsu-cal-tab:hover {
+    color: rgba(0, 0, 0, 0.88);
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.qsu-cal-tab.active {
+    color: #1e1e1e;
+    background-color: rgba(0, 0, 0, 0.12);
+}
+
+.qsu-cal-details-page {
+    spacing: 8px;
+}
+
+.qsu-calendar-today-pill {
+    font-size: 0.85em;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background-color: rgba(0, 0, 0, 0.08);
+    color: rgba(0, 0, 0, 0.85);
+}
+
+.qsu-calendar-today-pill:hover {
+    background-color: rgba(0, 0, 0, 0.14);
+    color: #000000;
+}
+
+.qsu-calendar-today-pill:active {
+    background-color: rgba(0, 0, 0, 0.2);
+}
+
+.qsu-calendar-section .calendar {
+    margin: 0;
+    padding: 0;
+}
+
+.qsu-calendar-section .calendar .calendar-month-header {
+    padding: 0;
+    margin-bottom: 4px;
+}
+
+.qsu-calendar-section .calendar .calendar-month-header .pager-button {
+    padding: 4px 10px;
+}
+
+/* Schedule and Weather sub-cards (Light theme) */
+.qsu-calendar-menu .events-button,
+.qsu-calendar-menu .weather-button {
+    background-color: rgba(0, 0, 0, 0.05);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    border-radius: 12px;
+    margin: 0;
+    padding: 10px 12px;
+}
+
+.qsu-calendar-menu .events-button:hover,
+.qsu-calendar-menu .weather-button:hover {
+    background-color: rgba(0, 0, 0, 0.09);
+}
+
+.qsu-calendar-menu .events-button:active,
+.qsu-calendar-menu .weather-button:active {
+    background-color: rgba(0, 0, 0, 0.13);
+}
+
+/* Notifications section */
+.qsu-notifications-section {
+    spacing: 6px;
+}
+
+.qsu-notifications-section .message-list {
+    width: auto;
+    min-width: 0;
+    border: none;
+    margin: 0;
+    padding: 0;
+}
+
+.qsu-notifications-section .message-list:ltr,
+.qsu-notifications-section .message-list:rtl {
+    border-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.qsu-notifications-section .message-view:ltr,
+.qsu-notifications-section .message-view:rtl {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.qsu-notifications-section .message-list .message-list-placeholder {
+    padding: 10px 0 6px 0;
+    font-size: 0.95em;
+}
+
+.qsu-notifications-section .message-list .message-list-placeholder > StIcon {
+    icon-size: 32px;
+    margin-bottom: 6px;
+}
+
+.qsu-notifications-section .message-list-controls.qsu-notifications-header {
+    padding: 0 2px 6px 4px;
+    spacing: 8px;
+}
+
+.qsu-notifications-header-label {
+    font-size: 0.85em;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.58);
+}
+
+/* Subtle "Clear" text button matching "Notifications" header (Light theme) */
+.qsu-notifications-section .message-list-controls .qsu-clear-button.button {
+    font-size: 0.85em;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.58);
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 6px;
+    padding: 2px 6px !important;
+    min-width: 0;
+}
+
+.qsu-notifications-section .message-list-controls .qsu-clear-button.button:hover {
+    color: #000000;
+    background-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+.qsu-notifications-section .message-list-controls .qsu-clear-button.button:active {
+    color: #000000;
+    background-color: rgba(0, 0, 0, 0.14) !important;
+}
+
+.qsu-notifications-section .message .message-header .message-expand-button,
+.qsu-notifications-section .message .message-header .message-close-button,
+.qsu-notifications-section .message-notification-group .message-collapse-button {
+    padding: 4px;
+}
+
+.qsu-notifications-section .message {
+    margin: 0;
+}
+
+.qsu-notifications-section .message-view .message {
+    margin-bottom: 12px !important;
+}
+
+/* Compact MPRIS media card */
+.qsu-notifications-section .qsu-media-message.message {
+    padding: 10px 12px;
+}
+
+.qsu-notifications-section .qsu-media-message .message-header {
+    margin-bottom: 4px;
+}
+
+.qsu-notifications-section .qsu-media-message .message-icon {
+    icon-size: 40px;
+}
+
+.qsu-media-footer {
+    spacing: 8px;
+    padding-top: 6px;
+}
+
+.qsu-media-controls {
+    spacing: 2px;
+}
+
+.qsu-media-controls .message-media-control {
+    padding: 3px 5px;
+    border-radius: 999px;
+}
+
+.qsu-media-controls .message-media-control StIcon {
+    icon-size: 14px;
+}
+
+.qsu-media-progress-row {
+    spacing: 6px;
+    padding: 0;
+}
+
+.qsu-media-time {
+    font-size: 0.78em;
+    font-feature-settings: "tnum";
+    color: rgba(0, 0, 0, 0.62);
+    min-width: 2.3em;
+    text-align: center;
+}
+
+.qsu-media-slider {
+    -barlevel-height: 4px;
+    -slider-handle-radius: 5.5px;
+    height: 16px;
+}

@@ -354,9 +354,12 @@ export class ShellTweaks {
 
         const widthPx = forcedWidth ?? this._settings.get_int('notification-banner-width');
         if (!this._styledBanners.has(actor)) {
-            this._styledBanners.set(actor, actor.style ?? null);
-            actor.connect('destroy', () => {
+            const destroyId = actor.connect('destroy', () => {
                 this._styledBanners.delete(actor);
+            });
+            this._styledBanners.set(actor, {
+                origStyle: actor.style ?? null,
+                destroyId,
             });
         }
 
@@ -367,12 +370,14 @@ export class ShellTweaks {
         if (!actor || !this._styledBanners.has(actor))
             return;
 
-        const origStyle = this._styledBanners.get(actor);
+        const {origStyle, destroyId} = this._styledBanners.get(actor);
         this._styledBanners.delete(actor);
         try {
+            if (destroyId)
+                actor.disconnect(destroyId);
             actor.style = origStyle;
         } catch {
-            // ator já destruído
+            // actor already destroyed
         }
     }
 
@@ -382,16 +387,18 @@ export class ShellTweaks {
             try {
                 bannerBin.disconnect(this._bannerBinChildAddedId);
             } catch {
-                // ignorar
+                // ignore
             }
             this._bannerBinChildAddedId = 0;
         }
 
-        for (const [actor, origStyle] of this._styledBanners.entries()) {
+        for (const [actor, {origStyle, destroyId}] of this._styledBanners.entries()) {
             try {
+                if (destroyId)
+                    actor.disconnect(destroyId);
                 actor.style = origStyle;
             } catch {
-                // ignorar
+                // ignore
             }
         }
         this._styledBanners.clear();

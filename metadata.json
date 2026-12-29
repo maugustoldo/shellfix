@@ -1,9 +1,10 @@
 {
-  "uuid": "quick-settings-unified@maugustoldo",
+  "uuid": "shellfix@maugustoldo",
   "name": "ShellFix",
-  "description": "Unifica calendário e notificações no menu das Configurações Rápidas, move o relógio para os ícones de status e reúne ajustes essenciais da barra, notificações e inicialização no GNOME 51.",
+  "description": "Unifies notifications, an interactive MPRIS media player, and a tabbed calendar button into Quick Settings, moves the clock next to system indicators, and adds essential panel, banner, OSD, and startup tweaks for GNOME 51.",
   "shell-version": ["51"],
-  "settings-schema": "org.gnome.shell.extensions.quick-settings-unified",
+  "settings-schema": "org.gnome.shell.extensions.shellfix",
+  "gettext-domain": "shellfix",
   "url": "https://github.com/maugustoldo/shellfix",
-  "version": 3
+  "version-name": "1.0.0"
 }

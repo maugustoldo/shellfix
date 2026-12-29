@@ -1,0 +1,340 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ShellFix 1.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/maugustoldo/shellfix/issues\n"
+"POT-Creation-Date: 2026-12-29 17:45-0300\n"
+"PO-Revision-Date: 2026-12-29 17:45-0300\n"
+"Last-Translator: Marcos Augusto <marcosaugustoldo@proton.me>\n"
+"Language-Team: Portuguese (Brazil)\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: extension.js
+msgid "Calendar"
+msgstr "Calendário"
+
+#: extension.js
+msgid "Today"
+msgstr "Hoje"
+
+#: extension.js
+msgid "Schedule & Weather"
+msgstr "Agenda e Clima"
+
+#: extension.js
+msgid "Schedule"
+msgstr "Compromissos"
+
+#: extension.js
+msgid "Weather"
+msgstr "Clima"
+
+#: extension.js
+msgid "Notifications"
+msgstr "Notificações"
+
+#: prefs.js
+msgid "ShellFix test notification"
+msgstr "Aviso de teste do ShellFix"
+
+#: prefs.js
+msgid "This is how your notifications appear with the selected position and width."
+msgstr "É assim que suas notificações vão aparecer com a posição e a largura escolhidas."
+
+#: prefs.js
+msgid "Quick Menu"
+msgstr "Menu Rápido"
+
+#: prefs.js
+msgid "Quick toggles (Wi-Fi, Bluetooth, Power…)"
+msgstr "Botões do topo (Wi-Fi, Bluetooth, Energia…)"
+
+#: prefs.js
+msgid "Adjust the toggle layout and hide buttons you do not use daily."
+msgstr "Ajuste o tamanho dos botões rápidos e esconda os que você não usa no dia a dia."
+
+#: prefs.js
+msgid "Toggle style"
+msgstr "Estilo dos botões rápidos"
+
+#: prefs.js
+msgid "Compact shows icons only (4 per row); full keeps icon, title, and status (2 per row)"
+msgstr "Compactos exibem só o ícone (4 por linha); completos mantêm ícone, nome e status (2 por linha)"
+
+#: prefs.js
+msgid "Full"
+msgstr "Completos"
+
+#: prefs.js
+msgid "Compact"
+msgstr "Compactos"
+
+#: prefs.js
+msgid "Choose toggles to hide"
+msgstr "Escolher quais botões ocultar"
+
+#: prefs.js
+msgid "Wi-Fi and Bluetooth always remain visible; other toggles can be hidden"
+msgstr "Wi-Fi e Bluetooth ficam sempre visíveis; os demais podem ser escondidos"
+
+#: prefs.js
+msgid "Hide Power Mode"
+msgstr "Ocultar Modo de energia"
+
+#: prefs.js
+msgid "Performance, balanced, and power saver toggle"
+msgstr "Botão de perfil de desempenho, equilibrado ou economia"
+
+#: prefs.js
+msgid "Hide Night Light"
+msgstr "Ocultar Luz noturna"
+
+#: prefs.js
+msgid "Blue light filter toggle"
+msgstr "Botão do filtro de luz azul para a noite"
+
+#: prefs.js
+msgid "Hide Dark Style"
+msgstr "Ocultar Estilo escuro"
+
+#: prefs.js
+msgid "Light and dark appearance toggle"
+msgstr "Botão para alternar entre tema claro e escuro"
+
+#: prefs.js
+msgid "Hide Do Not Disturb"
+msgstr "Ocultar Não perturbe"
+
+#: prefs.js
+msgid "Silence notification banners toggle"
+msgstr "Botão para silenciar notificações"
+
+#: prefs.js
+msgid "Hide Airplane Mode"
+msgstr "Ocultar Modo avião"
+
+#: prefs.js
+msgid "Disable all wireless connections toggle"
+msgstr "Botão que desliga todas as conexões sem fio"
+
+#: prefs.js
+msgid "Hide Keyboard Backlight"
+msgstr "Ocultar Luz do teclado"
+
+#: prefs.js
+msgid "Keyboard lighting toggle (when supported)"
+msgstr "Controle de iluminação das teclas (quando o aparelho suporta)"
+
+#: prefs.js
+msgid "Hide Auto Rotate"
+msgstr "Ocultar Rotação automática"
+
+#: prefs.js
+msgid "Screen rotation lock (useful on tablets and 2-in-1s)"
+msgstr "Bloqueio de rotação de tela (útil apenas em tablets e 2-em-1)"
+
+#: prefs.js
+msgid "The calendar opens from its dedicated button in the menu top bar with two tabs."
+msgstr "O calendário abre pelo botão no topo do menu em duas páginas (Calendário e Agenda/Clima)."
+
+#: prefs.js
+msgid "Hide weather"
+msgstr "Ocultar previsão do tempo"
+
+#: prefs.js
+msgid "Hide the weather forecast card in the calendar submenu"
+msgstr "Desativa o bloco de clima no submenu do calendário"
+
+#: prefs.js
+msgid "Disable calendar events"
+msgstr "Desativar eventos do calendário"
+
+#: prefs.js
+msgid "Disable calendar event queries and hide day markers and schedule cards"
+msgstr "Remove compromissos e os pontinhos de eventos nos dias do mês"
+
+#: prefs.js
+msgid "Top Bar"
+msgstr "Barra Superior"
+
+#: prefs.js
+msgid "Top bar icon size"
+msgstr "Tamanho dos ícones da barra"
+
+#: prefs.js
+msgid "Resize status icons in the top bar (Wi-Fi, sound, battery, and indicators)."
+msgstr "Altera o tamanho dos ícones de status na barra superior (Wi-Fi, som, bateria e indicadores)."
+
+#: prefs.js
+msgid "Use custom icon size"
+msgstr "Usar tamanho personalizado"
+
+#: prefs.js
+msgid "Turn off to restore the default GNOME size (16 px)"
+msgstr "Desligue para voltar ao tamanho padrão do GNOME (16 px)"
+
+#: prefs.js
+msgid "Icon size (pixels)"
+msgstr "Tamanho dos ícones (em pixels)"
+
+#: prefs.js
+msgid "14 px gives a more compact bar; 16 px is the system default"
+msgstr "14 px deixa a barra mais discreta; 16 px é o padrão do sistema"
+
+#: prefs.js
+msgid "Top bar cleanup"
+msgstr "Limpeza de ícones da barra"
+
+#: prefs.js
+msgid "Hide extra top bar indicators you do not need to see all the time."
+msgstr "Remova indicadores extras da barra superior que você não precisa ver o tempo todo."
+
+#: prefs.js
+msgid "Hide keyboard layout indicator"
+msgstr "Ocultar idioma do teclado (en / pt)"
+
+#: prefs.js
+msgid "Remove the keyboard language label (e.g. en / pt) from the top bar"
+msgstr "Remove a sigla de layout do teclado da barra superior"
+
+#: prefs.js
+msgid "Hide accessibility icon"
+msgstr "Ocultar ícone de acessibilidade"
+
+#: prefs.js
+msgid "Remove the accessibility indicator from the top bar"
+msgstr "Remove o ícone de acessibilidade da barra superior quando algum recurso estiver ativo"
+
+#: prefs.js
+msgid "System"
+msgstr "Sistema"
+
+#: prefs.js
+msgid "Notification banners"
+msgstr "Avisos de notificação na tela"
+
+#: prefs.js
+msgid "Choose where notification popups appear and make their width more compact."
+msgstr "Escolha onde os popups de notificação aparecem e deixe a largura mais compacta."
+
+#: prefs.js
+msgid "Banner position"
+msgstr "Onde os avisos aparecem"
+
+#: prefs.js
+msgid "Screen corner or edge used for incoming notifications"
+msgstr "Canto da tela usado quando chega uma nova notificação"
+
+#: prefs.js
+msgid "Top Left"
+msgstr "Superior Esquerdo"
+
+#: prefs.js
+msgid "Top Right"
+msgstr "Superior Direito"
+
+#: prefs.js
+msgid "Bottom Left"
+msgstr "Inferior Esquerdo"
+
+#: prefs.js
+msgid "Bottom Right"
+msgstr "Inferior Direito"
+
+#: prefs.js
+msgid "Center (Top)"
+msgstr "Centro (Superior)"
+
+#: prefs.js
+msgid "Center"
+msgstr "Centro"
+
+#: prefs.js
+msgid "Center (Bottom)"
+msgstr "Centro (Inferior)"
+
+#: prefs.js
+msgid "Use custom width"
+msgstr "Usar largura personalizada"
+
+#: prefs.js
+msgid "GNOME banners are wide by default; enable to make them narrower"
+msgstr "O padrão do GNOME é bem largo; ative para deixar os avisos mais estreitos"
+
+#: prefs.js
+msgid "Banner width (pixels)"
+msgstr "Largura do aviso (em pixels)"
+
+#: prefs.js
+msgid "Between 320 and 380 px usually feels well balanced"
+msgstr "Entre 320 e 380 px costuma ficar bem equilibrado"
+
+#: prefs.js
+msgid "Preview notification banner"
+msgstr "Ver como fica agora"
+
+#: prefs.js
+msgid "Send a sample notification using the position and width selected above"
+msgstr "Envia uma notificação de exemplo na posição e largura configuradas acima"
+
+#: prefs.js
+msgid "Test banner"
+msgstr "Testar aviso"
+
+#: prefs.js
+msgid "On-screen indicator (OSD)"
+msgstr "Indicador de volume e brilho na tela (OSD)"
+
+#: prefs.js
+msgid "Position of the floating volume and brightness indicator."
+msgstr "Controla onde aparece a barrinha flutuante quando você muda o volume ou o brilho."
+
+#: prefs.js
+msgid "OSD position"
+msgstr "Onde o indicador aparece"
+
+#: prefs.js
+msgid "Session and windows"
+msgstr "Sessão e comportamento das janelas"
+
+#: prefs.js
+msgid "Startup screen and background window attention behavior."
+msgstr "Ajustes de entrada na sessão e foco automático de aplicativos."
+
+#: prefs.js
+msgid "Startup screen"
+msgstr "Tela inicial ao entrar no sistema"
+
+#: prefs.js
+msgid "Choose what appears right after login (applies on next login)"
+msgstr "Define o que aparece logo após o login (passa a valer no próximo login)"
+
+#: prefs.js
+msgid "Desktop"
+msgstr "Área de Trabalho"
+
+#: prefs.js
+msgid "Overview"
+msgstr "Visão Geral"
+
+#: prefs.js
+msgid "“Window is ready” notifications"
+msgstr "Quando um app avisa “A janela está pronta”"
+
+#: prefs.js
+msgid "What to do when a background app requests attention"
+msgstr "Substitui o aviso incômodo quando uma janela abre em segundo plano"
+
+#: prefs.js
+msgid "Focus window"
+msgstr "Focar a janela"
+
+#: prefs.js
+msgid "Hide notice"
+msgstr "Ocultar aviso"
+
+#: prefs.js
+msgid "GNOME default"
+msgstr "Padrão do GNOME"

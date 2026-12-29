@@ -58,7 +58,7 @@ chmod +x install.sh
 > 1. **Encerre a sessão** (logout) e entre novamente.
 > 2. Ative o **ShellFix** pelo aplicativo **Gerenciador de Extensões** (Extension Manager) ou rodando:
 >    ```bash
->    gnome-extensions enable quick-settings-unified@maugustoldo
+>    gnome-extensions enable shellfix@maugustoldo
 >    ```
 
 ---
@@ -80,24 +80,27 @@ Encerre a sessão, entre novamente e ative a extensão.
 
 ### Opção 3 — Instalação manual (sem usar o script)
 
-1. Clone o repositório e compile o schema de configurações:
+1. Clone o repositório e compile o schema e a tradução:
    ```bash
    git clone https://github.com/maugustoldo/shellfix.git
    cd shellfix
    glib-compile-schemas schemas/
+   mkdir -p locale/pt_BR/LC_MESSAGES
+   msgfmt po/pt_BR.po -o locale/pt_BR/LC_MESSAGES/shellfix.mo
    ```
 2. Copie os arquivos para a pasta de extensões do usuário:
    ```bash
-   mkdir -p ~/.local/share/gnome-shell/extensions/quick-settings-unified@maugustoldo/schemas
-   cp metadata.json extension.js mediaEnhancer.js shellTweaks.js prefs.js stylesheet.css \
-      ~/.local/share/gnome-shell/extensions/quick-settings-unified@maugustoldo/
-   cp schemas/org.gnome.shell.extensions.quick-settings-unified.gschema.xml \
+   mkdir -p ~/.local/share/gnome-shell/extensions/shellfix@maugustoldo/schemas
+   cp metadata.json extension.js mediaEnhancer.js shellTweaks.js prefs.js stylesheet.css stylesheet-light.css \
+      ~/.local/share/gnome-shell/extensions/shellfix@maugustoldo/
+   cp schemas/org.gnome.shell.extensions.shellfix.gschema.xml \
       schemas/gschemas.compiled \
-      ~/.local/share/gnome-shell/extensions/quick-settings-unified@maugustoldo/schemas/
+      ~/.local/share/gnome-shell/extensions/shellfix@maugustoldo/schemas/
+   cp -r locale ~/.local/share/gnome-shell/extensions/shellfix@maugustoldo/
    ```
 3. Encerre a sessão, entre novamente e ative a extensão:
    ```bash
-   gnome-extensions enable quick-settings-unified@maugustoldo
+   gnome-extensions enable shellfix@maugustoldo
    ```
 
 ---
@@ -107,7 +110,7 @@ Encerre a sessão, entre novamente e ative a extensão.
 Abra as preferências pelo ícone de engrenagem no **Gerenciador de Extensões** ou pelo terminal:
 
 ```bash
-gnome-extensions prefs quick-settings-unified@maugustoldo
+gnome-extensions prefs shellfix@maugustoldo
 ```
 
 Todas as configurações são aplicadas **em tempo real** (exceto *Tela inicial ao entrar no sistema*, que passa a valer no próximo login).
@@ -138,8 +141,8 @@ Depois, encerre a sessão e entre novamente para o GNOME Shell recarregar os mó
 Ou manualmente:
 
 ```bash
-gnome-extensions disable quick-settings-unified@maugustoldo
-rm -rf ~/.local/share/gnome-shell/extensions/quick-settings-unified@maugustoldo
+gnome-extensions disable shellfix@maugustoldo
+rm -rf ~/.local/share/gnome-shell/extensions/shellfix@maugustoldo
 ```
 
 Ao desativar, o ShellFix devolve o relógio, o calendário, as notificações, os toggles, o OSD e os banners exatamente ao estado padrão do GNOME.
@@ -151,8 +154,18 @@ Ao desativar, o ShellFix devolve o relógio, o calendário, as notificações, o
 Para acompanhar possíveis avisos ou erros da extensão no GNOME Shell:
 
 ```bash
-journalctl _COMM=gnome-shell -n 50 --no-pager | grep -i -E "quick-settings-unified|shellfix|error"
+journalctl _COMM=gnome-shell -n 50 --no-pager | grep -i -E "shellfix|qsu|error"
 ```
+
+---
+
+## Empacotar para o extensions.gnome.org
+
+```bash
+./pack.sh
+```
+
+Gera o arquivo `shellfix@maugustoldo.shell-extension.zip` pronto para upload no GNOME Extensions Store.
 
 ---
 

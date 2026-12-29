@@ -4,7 +4,7 @@ import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
@@ -14,8 +14,8 @@ import {ShellTweaks} from './shellTweaks.js';
 const COMPACT_COLUMNS = 4;
 
 /**
- * St.BoxLayout que acompanha exatamente a largura preferida do grid das
- * Configurações Rápidas, impedindo que notificações longas alarguem o menu.
+ * St.BoxLayout that matches the preferred width of the Quick Settings grid,
+ * preventing long notifications from widening the popup menu.
  */
 const WidthMatchedBox = GObject.registerClass(
 class WidthMatchedBox extends St.BoxLayout {
@@ -34,18 +34,18 @@ class WidthMatchedBox extends St.BoxLayout {
 });
 
 /**
- * Gerencia a unificação de um único painel (painel principal do GNOME ou
- * painéis criados pelo Dash to Panel em múltiplos monitores).
+ * Manages the unification of a single panel (GNOME's main panel or
+ * secondary panels created by Dash to Panel on multi-monitor setups).
  */
 class PanelMerger {
-    constructor(panel, extensionPath, settings) {
+    constructor(panel, settings) {
         this._panel = panel;
-        this._extensionPath = extensionPath;
         this._settings = settings;
         this._quickSettings = panel?.statusArea?.quickSettings ?? null;
         this._dateMenu = panel?.statusArea?.dateMenu ?? null;
 
         this._destroyed = false;
+        this._actorDestroyed = false;
         this._applied = false;
 
         this._movedWidgets = [];
@@ -62,7 +62,7 @@ class PanelMerger {
         this._origDateMenuVisible = true;
         this._origMsgScrollPolicy = null;
 
-        // Estado original dos toggles compactos e grid
+        // Compact toggles state
         this._compactModeActive = false;
         this._origNColumns = 2;
         this._origColSpans = new Map();
@@ -70,7 +70,7 @@ class PanelMerger {
         this._origAddItem = null;
         this._origInsertItemBefore = null;
 
-        // Botão de calendário na barra do topo + submenu overlay isolado com páginas
+        // Top-bar calendar button + isolated tabbed overlay submenu
         this._calendarBtn = null;
         this._todayBtn = null;
         this._calTabsBox = null;
@@ -84,11 +84,13 @@ class PanelMerger {
         this._origCalXExpand = false;
         this._origCalHomogeneous = false;
         this._origCalVisible = true;
+        this._origEventsXExpand = null;
+        this._origWeatherXExpand = null;
 
-        // Estado original do botão limpar
+        // Clear button header state
         this._origClearState = null;
 
-        // Aprimoradores das notificações de mídia (MPRIS progresso + controles)
+        // MPRIS media enhancers
         this._mediaEnhancers = new Map();
         this._mediaIdleIds = new Set();
 
@@ -116,21 +118,21 @@ class PanelMerger {
         if (!menu || !menu._grid || !menu._boxPointer || !menu.box)
             return;
 
-        // 1. Adicionar relógio + indicador de notificações à direita de tudo no QuickSettings
+        // 1. Add clock + notification dot to the right of Quick Settings status icons
         this._setupClockIndicator(qs, dm);
 
-        // 2. Ocultar o botão original do DateMenu sem destruí-lo (compatível com Dash to Panel)
+        // 2. Hide original DateMenu button without destroying it (Dash to Panel safe)
         this._origDateMenuVisible = dm.container.visible;
         dm.container.hide();
         this._connect(dm.container, 'notify::visible', () => {
-            if (!this._destroyed && dm.container.visible)
+            if (!this._destroyed && !this._actorDestroyed && dm.container.visible)
                 dm.container.hide();
         });
 
-        // 3. Toggles compactos ou normais conforme preferência
+        // 3. Apply compact or standard toggle layout
         this.applyCompactToggles(this._settings.get_boolean('compact-toggles'));
 
-        // 4. Envolver menu.box em um St.ScrollView com a moldura do menu fixa na casca externa
+        // 4. Wrap menu.box in a St.ScrollView while keeping the rounded frame fixed on the outer shell
         this._scrollView = new St.ScrollView({
             style_class: 'popup-menu-content quick-settings qsu-scrollview vfade',
             hscrollbar_policy: St.PolicyType.NEVER,
@@ -144,7 +146,7 @@ class PanelMerger {
         this._scrollView.set_child(menu.box);
         menu._boxPointer.bin.set_child(this._scrollView);
 
-        // Manter o overlay de submenus (Wi-Fi, Bluetooth, Energia, Calendário) sincronizado com o scroll
+        // Keep submenu overlay (Wi-Fi, Bluetooth, Power, Calendar) aligned while scrolling
         if (this._scrollView.vadjustment) {
             this._connect(this._scrollView.vadjustment, 'notify::value', () => {
                 if (menu._grid && menu._grid.get_stage())
@@ -152,16 +154,16 @@ class PanelMerger {
             });
         }
 
-        // 5. Botão de calendário na barra do topo do menu (ao lado de captura/configurações/bloqueio/energia)
+        // 5. Add isolated calendar button to the menu top bar
         this._tryAttachCalendarTopButton();
         if (!this._calendarAttached) {
             this._connect(menu._grid, 'child-added', () => {
-                if (!this._destroyed && !this._calendarAttached)
+                if (!this._destroyed && !this._actorDestroyed && !this._calendarAttached)
                     this._tryAttachCalendarTopButton();
             });
         }
 
-        // 6. Container abaixo dos toggles: apenas separador discreto + notificações
+        // 6. Container below toggles: subtle separator + notifications list
         this._unifiedContainer = new WidthMatchedBox(menu._grid, {
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'qsu-unified-container',
@@ -184,23 +186,20 @@ class PanelMerger {
             this._reparent(dm._messageList, this._notificationsSection);
             dm._messageList.setCaptureContainer(menu.actor);
 
-            // Desativar scroll interno aninhado para que o menu inteiro role de forma única
+            // Disable inner nested scrolling so the whole menu scrolls smoothly as one
             if (dm._messageList._scrollView) {
                 this._origMsgScrollPolicy = dm._messageList._scrollView.vscrollbar_policy;
                 dm._messageList._scrollView.vscrollbar_policy = St.PolicyType.NEVER;
             }
 
-            // Cabeçalho discreto "Notificações" + "Limpar" (visível só quando há notificações limpáveis)
             this._setupClearButton(dm._messageList);
-
-            // Aprimorar notificações de mídia com barra de progresso + controles dedicados
             this._setupMediaEnhancers(dm._messageList);
         }
 
         menu.box.add_child(this._unifiedContainer);
         menu.box.add_style_class_name('qsu-quick-settings');
 
-        // 7. Sincronizar estado ao abrir/fechar o menu
+        // 7. Sync state when the menu opens or closes
         this._connect(menu, 'open-state-changed', (_m, isOpen) => {
             for (const enhancer of this._mediaEnhancers.values())
                 enhancer.onMenuOpenChanged(isOpen);
@@ -221,16 +220,17 @@ class PanelMerger {
             menu._grid?.notify('y');
         });
 
-        // Se o painel ou o botão de quickSettings for destruído (ex.: Dash to Panel recriando painéis)
+        // Clean up timers and D-Bus subscriptions immediately if QuickSettings is destroyed externally
         this._connect(qs, 'destroy', () => {
-            this._destroyed = true;
+            this._actorDestroyed = true;
+            this._destroyMediaEnhancers();
         });
 
         this._applied = true;
     }
 
     _tryAttachCalendarTopButton() {
-        if (this._calendarAttached || this._destroyed)
+        if (this._calendarAttached || this._destroyed || this._actorDestroyed)
             return;
 
         const qs = this._quickSettings;
@@ -247,13 +247,12 @@ class PanelMerger {
             hasMenu: true,
             can_focus: true,
             icon_name: 'x-office-calendar-symbolic',
-            accessible_name: 'Calendário',
+            accessible_name: _('Calendar'),
         });
 
-        // Botão "Hoje" discreto no cabeçalho do submenu (aparece ao navegar para outra data/mês)
         this._todayBtn = new St.Button({
             style_class: 'qsu-calendar-today-pill',
-            label: 'Hoje',
+            label: _('Today'),
             can_focus: true,
             visible: false,
             y_align: Clutter.ActorAlign.CENTER,
@@ -262,11 +261,10 @@ class PanelMerger {
             dm._calendar?.setDate(new Date());
         });
 
-        this._calendarBtn.menu.setHeader('x-office-calendar-symbolic', 'Calendário');
+        this._calendarBtn.menu.setHeader('x-office-calendar-symbolic', _('Calendar'));
         this._calendarBtn.menu.addHeaderSuffix(this._todayBtn);
         this._calendarBtn.menu.box.add_style_class_name('qsu-calendar-menu');
 
-        // Container do calendário dentro do submenu isolado (com 2 páginas: Calendário | Agenda e Clima)
         const calWrap = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'qsu-calendar-section',
@@ -274,7 +272,7 @@ class PanelMerger {
         });
         this._calendarBtn.menu.box.add_child(calWrap);
 
-        // Barra de abas (só aparece quando Eventos e/ou Clima estiverem ativos)
+        // Two-page tab selector (only shown when Events and/or Weather are active)
         this._calTabsBox = new St.BoxLayout({
             style_class: 'qsu-cal-tabs',
             x_expand: true,
@@ -282,13 +280,13 @@ class PanelMerger {
 
         this._calTab1Btn = new St.Button({
             style_class: 'qsu-cal-tab',
-            label: 'Calendário',
+            label: _('Calendar'),
             can_focus: true,
             x_expand: true,
         });
         this._calTab2Btn = new St.Button({
             style_class: 'qsu-cal-tab',
-            label: 'Agenda e Clima',
+            label: _('Schedule & Weather'),
             can_focus: true,
             x_expand: true,
         });
@@ -300,7 +298,7 @@ class PanelMerger {
         this._calTabsBox.add_child(this._calTab2Btn);
         calWrap.add_child(this._calTabsBox);
 
-        // Página 1: Grade do calendário
+        // Page 1: Month grid
         this._calPage1 = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'qsu-cal-page',
@@ -313,7 +311,7 @@ class PanelMerger {
         this._setupExpandedCalendar(dm._calendar);
         dm._calendar.visible = true;
 
-        // Página 2: Compromissos (Eventos) e Meteorologia (Clima)
+        // Page 2: Day schedule (events) & weather
         this._calPage2 = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'qsu-cal-page qsu-cal-details-page',
@@ -323,6 +321,7 @@ class PanelMerger {
         calWrap.add_child(this._calPage2);
 
         if (dm._eventsItem) {
+            this._origEventsXExpand = dm._eventsItem.x_expand;
             this._reparent(dm._eventsItem, this._calPage2);
             dm._eventsItem.x_expand = true;
             this._connect(dm._eventsItem, 'clicked', () => {
@@ -331,6 +330,7 @@ class PanelMerger {
             this._connect(dm._eventsItem, 'notify::visible', () => this.syncCalendarTabs());
         }
         if (dm._weatherItem) {
+            this._origWeatherXExpand = dm._weatherItem.x_expand;
             this._reparent(dm._weatherItem, this._calPage2);
             dm._weatherItem.x_expand = true;
             this._connect(dm._weatherItem, 'clicked', () => {
@@ -342,14 +342,13 @@ class PanelMerger {
         this._setCalendarPage(0);
         this.syncCalendarTabs();
 
-        // Registrar submenu no overlay nativo do QuickSettingsMenu (mesma mecânica do botão Energia)
+        // Register submenu in QuickSettingsMenu's native overlay (same mechanism as Power menu)
         this._origSystemItemMenu = systemItem.menu;
         menu._overlay.add_child(this._calendarBtn.menu.actor);
 
-        // Se o menu de Energia abrir, garantir que systemItem.menu aponte para ele
         if (this._origSystemItemMenu) {
             this._connect(this._origSystemItemMenu, 'open-state-changed', (_m, isOpen) => {
-                if (isOpen && !this._destroyed) {
+                if (isOpen && !this._destroyed && !this._actorDestroyed) {
                     if (this._calendarBtn?.menu?.isOpen)
                         this._calendarBtn.menu.close({animate: false});
                     systemItem.menu = this._origSystemItemMenu;
@@ -359,7 +358,9 @@ class PanelMerger {
         }
 
         this._connect(this._calendarBtn.menu, 'open-state-changed', (_m, isOpen) => {
-            // QuickSettingsLayout só abre espaço sob a linha 0 quando systemItem.menu.actor.visible é true
+            if (this._actorDestroyed)
+                return;
+
             systemItem.menu = isOpen ? this._calendarBtn.menu : this._origSystemItemMenu;
             menu._grid?.layout_manager?.layout_changed();
 
@@ -378,7 +379,7 @@ class PanelMerger {
         });
 
         this._connect(dm._calendar, 'selected-date-changed', (_cal, datetime) => {
-            if (this._destroyed)
+            if (this._destroyed || this._actorDestroyed)
                 return;
             const date = datetime ? new Date(datetime.to_unix() * 1000) : new Date();
             this._updateCalendarHeader(date);
@@ -406,7 +407,6 @@ class PanelMerger {
             this._calendarBtn.menu.open();
         });
 
-        // Inserir logo após o espaçador da bateria (à esquerda do botão de captura de tela)
         const spacer = systemItem._laptopSpacer;
         if (spacer && spacer.get_parent() === topBarBox) {
             const idx = topBarBox.get_children().indexOf(spacer);
@@ -420,7 +420,7 @@ class PanelMerger {
     }
 
     _updateCalendarHeader(selectedDate) {
-        if (!this._calendarBtn?.menu || this._destroyed)
+        if (!this._calendarBtn?.menu || this._destroyed || this._actorDestroyed)
             return;
 
         const now = new Date();
@@ -428,8 +428,8 @@ class PanelMerger {
             selectedDate.getMonth() === now.getMonth() &&
             selectedDate.getDate() === now.getDate();
 
-        const dayStr = selectedDate.toLocaleDateString('pt-BR', {weekday: 'long'});
-        const dateStr = selectedDate.toLocaleDateString('pt-BR', {
+        const dayStr = selectedDate.toLocaleDateString(undefined, {weekday: 'long'});
+        const dateStr = selectedDate.toLocaleDateString(undefined, {
             day: 'numeric',
             month: 'long',
             year: 'numeric',
@@ -442,7 +442,7 @@ class PanelMerger {
     }
 
     _setCalendarPage(index) {
-        if (!this._calPage1 || !this._calPage2 || this._destroyed)
+        if (!this._calPage1 || !this._calPage2 || this._destroyed || this._actorDestroyed)
             return;
 
         const target = index === 1 && this._calTabsBox?.visible ? 1 : 0;
@@ -461,7 +461,7 @@ class PanelMerger {
     }
 
     syncCalendarTabs() {
-        if (!this._calTabsBox || this._destroyed)
+        if (!this._calTabsBox || this._destroyed || this._actorDestroyed)
             return;
 
         const dm = this._dateMenu;
@@ -475,11 +475,11 @@ class PanelMerger {
 
         if (this._calTab2Btn) {
             if (hasEvents && hasWeather)
-                this._calTab2Btn.label = 'Agenda e Clima';
+                this._calTab2Btn.label = _('Schedule & Weather');
             else if (hasEvents)
-                this._calTab2Btn.label = 'Compromissos';
+                this._calTab2Btn.label = _('Schedule');
             else if (hasWeather)
-                this._calTab2Btn.label = 'Clima';
+                this._calTab2Btn.label = _('Weather');
         }
 
         if (!showTabs && this._calActivePage === 1)
@@ -487,7 +487,7 @@ class PanelMerger {
     }
 
     applyCompactToggles(enabled) {
-        if (this._destroyed)
+        if (this._destroyed || this._actorDestroyed)
             return;
 
         const menu = this._quickSettings?.menu;
@@ -505,21 +505,19 @@ class PanelMerger {
         if (!messageView)
             return;
 
-        // Aprimorar players já presentes
         if (messageView._playerToMessage) {
             for (const mediaMsg of messageView._playerToMessage.values())
                 this._attachMediaEnhancer(mediaMsg);
         }
 
-        // Acompanhar novos players adicionados/removidos dinamicamente
         const mediaSource = messageView._mediaSource;
         if (mediaSource) {
             this._connect(mediaSource, 'player-added', (_src, player) => {
-                if (this._destroyed)
+                if (this._destroyed || this._actorDestroyed)
                     return;
                 const idleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
                     this._mediaIdleIds.delete(idleId);
-                    if (this._destroyed)
+                    if (this._destroyed || this._actorDestroyed)
                         return GLib.SOURCE_REMOVE;
                     const mediaMsg = messageView._playerToMessage?.get(player);
                     if (mediaMsg)
@@ -574,7 +572,6 @@ class PanelMerger {
 
         layout.layout_changed();
 
-        // Interceptar novos itens adicionados dinamicamente (ex.: sliders de brilho/microfone ou extensões)
         this._origAddItem = menu.addItem;
         this._origInsertItemBefore = menu.insertItemBefore;
 
@@ -659,7 +656,7 @@ class PanelMerger {
         try {
             grid.remove_style_class_name('qsu-compact-grid');
         } catch {
-            // ignorar
+            // already destroyed
         }
 
         for (const [item, saved] of this._compactToggles.entries()) {
@@ -669,7 +666,7 @@ class PanelMerger {
                 saved.toggle._icon.x_expand = saved.iconXExpand;
                 saved.toggle._icon.x_align = saved.iconXAlign;
             } catch {
-                // ator já destruído
+                // already destroyed
             }
         }
         this._compactToggles.clear();
@@ -683,7 +680,7 @@ class PanelMerger {
                 }
                 layout.layout_changed();
             } catch {
-                // ignorar
+                // already destroyed
             }
         }
         this._origColSpans.clear();
@@ -704,7 +701,7 @@ class PanelMerger {
             this._expandCalendarChild(child);
 
         this._connect(calendar, 'child-added', (_cal, child) => {
-            if (!this._destroyed)
+            if (!this._destroyed && !this._actorDestroyed)
                 this._expandCalendarChild(child);
         });
     }
@@ -732,7 +729,7 @@ class PanelMerger {
             if (calendar.layout_manager)
                 calendar.layout_manager.column_homogeneous = this._origCalHomogeneous;
         } catch {
-            // ignorar
+            // already destroyed
         }
     }
 
@@ -755,18 +752,17 @@ class PanelMerger {
             origControlsIndex,
             xExpand: clearBtn.x_expand,
             xAlign: clearBtn.x_align,
+            yAlign: clearBtn.y_align,
             controlsXAlign: controlsBox.x_align,
             controlsVisible: controlsBox.visible,
             headerLabel: null,
         };
 
-        // Mover controles para o topo da seção de notificações (acima dos cards)
         if (listBox)
             listBox.set_child_below_sibling(controlsBox, null);
 
-        // Rótulo discreto "Notificações" à esquerda, equilibrando com "Limpar" à direita
         const headerLabel = new St.Label({
-            text: 'Notificações',
+            text: _('Notifications'),
             style_class: 'qsu-notifications-header-label',
             x_expand: true,
             x_align: Clutter.ActorAlign.START,
@@ -784,7 +780,6 @@ class PanelMerger {
         controlsBox.x_align = Clutter.ActorAlign.FILL;
         controlsBox.add_style_class_name('qsu-notifications-header');
 
-        // Sincronizar visibilidade: só aparece quando há notificações limpáveis
         if (messageView) {
             this._connect(messageView, 'notify::empty', () => this._syncClearButtonVisibility());
             this._connect(messageView, 'notify::can-clear', () => this._syncClearButtonVisibility());
@@ -794,7 +789,7 @@ class PanelMerger {
                 () => this._syncClearButtonVisibility());
         }
         this._connect(clearBtn, 'notify::visible', () => {
-            if (!this._destroyed)
+            if (!this._destroyed && !this._actorDestroyed)
                 this._syncClearButtonVisibility();
         });
 
@@ -834,9 +829,10 @@ class PanelMerger {
             state.clearBtn.remove_style_class_name('qsu-clear-button');
             state.clearBtn.x_expand = state.xExpand;
             state.clearBtn.x_align = state.xAlign;
+            state.clearBtn.y_align = state.yAlign;
             state.controlsBox.visible = state.controlsVisible;
         } catch {
-            // ignorar
+            // already destroyed
         }
         this._origClearState = null;
     }
@@ -889,9 +885,9 @@ class PanelMerger {
         this._clockBox.add_child(this._notifDot);
         qs._indicators.add_child(this._clockBox);
 
-        // Manter o relógio sempre como o último item (à direita da bateria)
+        // Keep clock indicator pinned to the rightmost position
         this._connect(qs._indicators, 'child-added', () => {
-            if (this._destroyed || this._reorderingClock || !this._clockBox)
+            if (this._destroyed || this._actorDestroyed || this._reorderingClock || !this._clockBox)
                 return;
             const parent = this._clockBox.get_parent();
             if (parent === qs._indicators && qs._indicators.get_last_child() !== this._clockBox) {
@@ -934,30 +930,22 @@ class PanelMerger {
     }
 
     destroy() {
-        if (this._destroyed) {
-            this._signals = [];
+        if (this._destroyed)
             return;
-        }
         this._destroyed = true;
 
-        // 1. Desconectar todos os sinais primeiro
+        // Always clean up media timers/D-Bus subscriptions and tracked signals first
+        this._destroyMediaEnhancers();
+
         for (const {obj, id} of this._signals) {
             try {
                 obj.disconnect(id);
             } catch {
-                // ator já destruído
+                // actor already destroyed
             }
         }
         this._signals = [];
 
-        if (!this._applied)
-            return;
-
-        const qs = this._quickSettings;
-        const dm = this._dateMenu;
-        const menu = qs?.menu;
-
-        // 2. Desfazer bindings e remover o relógio do bloco de indicadores
         this._clockBinding?.unbind();
         this._clockBinding = null;
         this._dotIconBinding?.unbind();
@@ -965,22 +953,32 @@ class PanelMerger {
         this._dotVisibleBinding?.unbind();
         this._dotVisibleBinding = null;
 
+        if (!this._applied || this._actorDestroyed) {
+            this._movedWidgets = [];
+            this._applied = false;
+            return;
+        }
+
+        const qs = this._quickSettings;
+        const dm = this._dateMenu;
+        const menu = qs?.menu;
+
         if (this._clockBox) {
             try {
                 this._clockBox.destroy();
             } catch {
-                // já destruído
+                // already destroyed
             }
             this._clockBox = null;
         }
 
-        // 3. Fechar submenu do calendário e restaurar systemItem.menu original
+        // Close calendar submenu and restore original systemItem.menu
         const systemItem = qs?._system?._systemItem;
         if (this._calendarBtn?.menu) {
             try {
                 this._calendarBtn.menu.close({animate: false});
             } catch {
-                // ignorar
+                // ignore
             }
         }
         if (systemItem && this._origSystemItemMenu) {
@@ -988,17 +986,30 @@ class PanelMerger {
                 systemItem.menu = this._origSystemItemMenu;
                 menu?._grid?.layout_manager?.layout_changed();
             } catch {
-                // ignorar
+                // ignore
             }
             this._origSystemItemMenu = null;
         }
 
-        this._destroyMediaEnhancers();
         this._restoreCompactToggles(menu);
         this._restoreClearButton();
         this._restoreExpandedCalendar(dm?._calendar);
 
-        // 4. Restaurar MessageList (capture container e scroll policy)
+        if (dm?._eventsItem && this._origEventsXExpand !== null) {
+            try {
+                dm._eventsItem.x_expand = this._origEventsXExpand;
+            } catch {
+                // ignore
+            }
+        }
+        if (dm?._weatherItem && this._origWeatherXExpand !== null) {
+            try {
+                dm._weatherItem.x_expand = this._origWeatherXExpand;
+            } catch {
+                // ignore
+            }
+        }
+
         if (dm?._messageList) {
             try {
                 if (this._origMsgScrollPolicy !== null && dm._messageList._scrollView)
@@ -1006,12 +1017,13 @@ class PanelMerger {
                 if (dm.menu?.actor)
                     dm._messageList.setCaptureContainer(dm.menu.actor);
             } catch {
-                // ignorar se dateMenu já foi destruído
+                // ignore
             }
         }
 
-        // 5. Devolver todos os widgets movidos (calendário e notificações) aos pais originais
-        for (const {widget, origParent, origIndex} of this._movedWidgets) {
+        // Restore moved widgets in reverse order to preserve original child indices
+        for (let i = this._movedWidgets.length - 1; i >= 0; i--) {
+            const {widget, origParent, origIndex} = this._movedWidgets[i];
             try {
                 const currentParent = widget.get_parent();
                 if (currentParent)
@@ -1025,12 +1037,11 @@ class PanelMerger {
                         origParent.add_child(widget);
                 }
             } catch {
-                // ator original já foi destruído
+                // original parent already destroyed
             }
         }
         this._movedWidgets = [];
 
-        // 6. Destruir botão de calendário e remover ator do submenu do overlay
         if (this._calendarBtn) {
             try {
                 if (this._calendarBtn.menu?.actor?.get_parent())
@@ -1038,7 +1049,7 @@ class PanelMerger {
                 this._calendarBtn.menu?.destroy();
                 this._calendarBtn.destroy();
             } catch {
-                // ignorar
+                // ignore
             }
             this._calendarBtn = null;
             this._todayBtn = null;
@@ -1050,13 +1061,12 @@ class PanelMerger {
             this._calendarAttached = false;
         }
 
-        // 7. Remover container unificado e restaurar menu.box direto no _boxPointer.bin
         if (menu?.box) {
             try {
                 menu.box.remove_style_class_name('qsu-quick-settings');
                 menu.box.remove_style_class_name('qsu-scroll-inner');
             } catch {
-                // ignorar
+                // ignore
             }
         }
 
@@ -1064,7 +1074,7 @@ class PanelMerger {
             try {
                 this._unifiedContainer.destroy();
             } catch {
-                // ignorar
+                // ignore
             }
             this._unifiedContainer = null;
         }
@@ -1075,17 +1085,16 @@ class PanelMerger {
                 menu._boxPointer.bin.set_child(menu.box);
                 this._scrollView.destroy();
             } catch {
-                // ignorar
+                // ignore
             }
             this._scrollView = null;
         }
 
-        // 8. Restaurar visibilidade original do DateMenu
         if (dm?.container) {
             try {
                 dm.container.visible = this._origDateMenuVisible;
             } catch {
-                // ignorar
+                // ignore
             }
         }
 
@@ -1093,7 +1102,7 @@ class PanelMerger {
     }
 }
 
-export default class QuickSettingsUnifiedExtension extends Extension {
+export default class ShellFixExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._settingsSignalIds = [];
@@ -1104,7 +1113,7 @@ export default class QuickSettingsUnifiedExtension extends Extension {
         this._dtpIdleId = null;
         this._extStateSignalId = null;
 
-        // Redirecionar Super+V / Super+M para abrir/fechar o menu unificado
+        // Redirect Super+V / Super+M to open/close the unified Quick Settings menu
         this._origToggleCalendar = Main.panel.toggleCalendar;
         this._origCloseCalendar = Main.panel.closeCalendar;
 
@@ -1119,7 +1128,6 @@ export default class QuickSettingsUnifiedExtension extends Extension {
         this._shellTweaks = new ShellTweaks(this._settings);
         this._watchDashToPanel();
 
-        // Aplicar alterações de preferências em tempo real
         this._settingsSignalIds.push(
             this._settings.connect('changed::compact-toggles', () => {
                 const enabled = this._settings.get_boolean('compact-toggles');
@@ -1136,7 +1144,6 @@ export default class QuickSettingsUnifiedExtension extends Extension {
             })
         );
 
-        // Caso o Dash to Panel seja ativado/desativado depois desta extensão
         this._extStateSignalId = Main.extensionManager.connect(
             'extension-state-changed',
             (_mgr, ext) => {
@@ -1151,7 +1158,7 @@ export default class QuickSettingsUnifiedExtension extends Extension {
             try {
                 global.dashToPanel.disconnect(this._dtpSignalId);
             } catch {
-                // ignorar
+                // ignore
             }
             this._dtpSignalId = null;
         }
@@ -1204,7 +1211,7 @@ export default class QuickSettingsUnifiedExtension extends Extension {
             if (!dm || usedDateMenus.has(dm))
                 continue;
             usedDateMenus.add(dm);
-            this._mergers.push(new PanelMerger(panel, this.path, this._settings));
+            this._mergers.push(new PanelMerger(panel, this._settings));
         }
     }
 
@@ -1229,7 +1236,7 @@ export default class QuickSettingsUnifiedExtension extends Extension {
             try {
                 global.dashToPanel.disconnect(this._dtpSignalId);
             } catch {
-                // ignorar
+                // ignore
             }
             this._dtpSignalId = null;
         }

@@ -3,9 +3,9 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
-import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-function bindEnumComboRow(settings, key, row, values) {
+function bindEnumComboRow(settings, signalIds, key, row, values) {
     const syncFromSettings = () => {
         const current = settings.get_string(key);
         const idx = Math.max(0, values.indexOf(current));
@@ -20,10 +20,10 @@ function bindEnumComboRow(settings, key, row, values) {
         if (settings.get_string(key) !== val)
             settings.set_string(key, val);
     });
-    settings.connect(`changed::${key}`, syncFromSettings);
+    signalIds.push(settings.connect(`changed::${key}`, syncFromSettings));
 }
 
-function bindBoolComboRow(settings, key, row, trueIndex = 0) {
+function bindBoolComboRow(settings, signalIds, key, row, trueIndex = 0) {
     const syncFromSettings = () => {
         const val = settings.get_boolean(key);
         const idx = val ? trueIndex : 1 - trueIndex;
@@ -36,7 +36,7 @@ function bindBoolComboRow(settings, key, row, trueIndex = 0) {
     row.connect('notify::selected', () => {
         settings.set_boolean(key, row.selected === trueIndex);
     });
-    settings.connect(`changed::${key}`, syncFromSettings);
+    signalIds.push(settings.connect(`changed::${key}`, syncFromSettings));
 }
 
 function addSwitchRow(group, settings, key, title, subtitle) {
@@ -56,8 +56,8 @@ function sendTestNotification() {
             'ShellFix',
             0,
             'preferences-system-notifications-symbolic',
-            'Aviso de teste do ShellFix',
-            'É assim que suas notificações vão aparecer com a posição e a largura escolhidas.',
+            _('ShellFix test notification'),
+            _('This is how your notifications appear with the selected position and width.'),
             [],
             {},
             4000,
@@ -70,7 +70,7 @@ function sendTestNotification() {
             try {
                 conn.call_finish(res);
             } catch {
-                // ignorar erro se serviço de notificação não responder
+                // ignore if notification daemon is unavailable
             }
         }
     );
@@ -79,50 +79,62 @@ function sendTestNotification() {
 export default class ShellFixPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
+        const signalIds = [];
+
+        // Keep settings alive for the lifetime of the preferences window and clean up on close
+        window._settings = settings;
+        window.connect('close-request', () => {
+            for (const id of signalIds)
+                settings.disconnect(id);
+            signalIds.length = 0;
+            window._settings = null;
+            return false;
+        });
+
         window.set_title('ShellFix');
-        window.set_default_size(640, 680);
+        window.set_default_size(680, 680);
 
         // =====================================================================
-        // Aba 1: Menu Rápido
+        // Page 1: Quick Menu
         // =====================================================================
         const menuPage = new Adw.PreferencesPage({
-            title: 'Menu Rápido',
+            title: _('Quick Menu'),
             icon_name: 'view-grid-symbolic',
         });
         window.add(menuPage);
 
         const togglesGroup = new Adw.PreferencesGroup({
-            title: 'Botões do topo (Wi-Fi, Bluetooth, Energia…)',
-            description: 'Ajuste o tamanho dos botões rápidos e esconda os que você não usa no dia a dia.',
+            title: _('Quick toggles (Wi-Fi, Bluetooth, Power…)'),
+            description: _('Adjust the toggle layout and hide buttons you do not use daily.'),
         });
         menuPage.add(togglesGroup);
 
         const compactRow = new Adw.ComboRow({
-            title: 'Estilo dos botões rápidos',
-            subtitle: 'Compactos exibem só o ícone (4 por linha); completos mantêm ícone, nome e status (2 por linha)',
+            title: _('Toggle style'),
+            subtitle: _('Compact shows icons only (4 per row); full keeps icon, title, and status (2 per row)'),
             model: Gtk.StringList.new([
-                'Completos',
-                'Compactos',
+                _('Full'),
+                _('Compact'),
             ]),
         });
-        bindBoolComboRow(settings, 'compact-toggles', compactRow, 1);
+        bindBoolComboRow(settings, signalIds, 'compact-toggles', compactRow, 1);
         togglesGroup.add(compactRow);
 
         const hideTogglesExpander = new Adw.ExpanderRow({
-            title: 'Escolher quais botões ocultar',
-            subtitle: 'Wi-Fi e Bluetooth ficam sempre visíveis; os demais podem ser escondidos',
+            title: _('Choose toggles to hide'),
+            subtitle: _('Wi-Fi and Bluetooth always remain visible; other toggles can be hidden'),
             expanded: false,
         });
         togglesGroup.add(hideTogglesExpander);
 
         const hideableToggleItems = [
-            ['hide-toggle-power-profiles', 'Ocultar Modo de energia', 'Botão de perfil de desempenho, equilibrado ou economia'],
-            ['hide-toggle-night-light', 'Ocultar Luz noturna', 'Botão do filtro de luz azul para a noite'],
-            ['hide-toggle-dark-mode', 'Ocultar Estilo escuro', 'Botão para alternar entre tema claro e escuro'],
-            ['hide-toggle-do-not-disturb', 'Ocultar Não perturbe', 'Botão para silenciar notificações'],
-            ['hide-toggle-airplane-mode', 'Ocultar Modo avião', 'Botão que desliga todas as conexões sem fio'],
-            ['hide-toggle-backlight', 'Ocultar Luz do teclado', 'Controle de iluminação das teclas (quando o aparelho suporta)'],
-            ['hide-toggle-auto-rotate', 'Ocultar Rotação automática', 'Bloqueio de rotação de tela (útil apenas em tablets e 2-em-1)'],
+            ['hide-toggle-power-profiles', _('Hide Power Mode'), _('Performance, balanced, and power saver toggle')],
+            ['hide-toggle-night-light', _('Hide Night Light'), _('Blue light filter toggle')],
+            ['hide-toggle-dark-mode', _('Hide Dark Style'), _('Light and dark appearance toggle')],
+            ['hide-toggle-do-not-disturb', _('Hide Do Not Disturb'), _('Silence notification banners toggle')],
+            ['hide-toggle-airplane-mode', _('Hide Airplane Mode'), _('Disable all wireless connections toggle')],
+            ['hide-toggle-backlight', _('Hide Keyboard Backlight'), _('Keyboard lighting toggle (when supported)')],
+            ['hide-toggle-auto-rotate', _('Hide Auto Rotate'), _('Screen rotation lock (useful on tablets and 2-in-1s)')],
         ];
         for (const [key, title, subtitle] of hideableToggleItems) {
             const row = new Adw.SwitchRow({title, subtitle});
@@ -131,8 +143,8 @@ export default class ShellFixPreferences extends ExtensionPreferences {
         }
 
         const calendarGroup = new Adw.PreferencesGroup({
-            title: 'Calendário',
-            description: 'O calendário abre isoladamente pelo botão no topo do menu. Ajuste abaixo o que fica ativo nele.',
+            title: _('Calendar'),
+            description: _('The calendar opens from its dedicated button in the menu top bar with two tabs.'),
         });
         menuPage.add(calendarGroup);
 
@@ -140,30 +152,30 @@ export default class ShellFixPreferences extends ExtensionPreferences {
             calendarGroup,
             settings,
             'hide-weather',
-            'Ocultar previsão do tempo',
-            'Desativa o bloco de clima que originalmente fica no menu do relógio'
+            _('Hide weather'),
+            _('Hide the weather forecast card in the calendar submenu')
         );
 
         addSwitchRow(
             calendarGroup,
             settings,
             'hide-events',
-            'Desativar eventos do calendário',
-            'Remove compromissos e os pontinhos de eventos nos dias do mês'
+            _('Disable calendar events'),
+            _('Disable calendar event queries and hide day markers and schedule cards')
         );
 
         // =====================================================================
-        // Aba 2: Barra Superior
+        // Page 2: Top Bar
         // =====================================================================
         const barPage = new Adw.PreferencesPage({
-            title: 'Barra Superior',
+            title: _('Top Bar'),
             icon_name: 'preferences-desktop-display-symbolic',
         });
         window.add(barPage);
 
         const barIconsGroup = new Adw.PreferencesGroup({
-            title: 'Tamanho dos ícones da barra',
-            description: 'Altera o tamanho dos ícones de status na barra superior (Wi-Fi, som, bateria e indicadores).',
+            title: _('Top bar icon size'),
+            description: _('Resize status icons in the top bar (Wi-Fi, sound, battery, and indicators).'),
         });
         barPage.add(barIconsGroup);
 
@@ -171,13 +183,13 @@ export default class ShellFixPreferences extends ExtensionPreferences {
             barIconsGroup,
             settings,
             'panel-icon-custom-size',
-            'Usar tamanho personalizado',
-            'Desligue para voltar ao tamanho padrão do GNOME (16 px)'
+            _('Use custom icon size'),
+            _('Turn off to restore the default GNOME size (16 px)')
         );
 
         const iconSizeSpin = new Adw.SpinRow({
-            title: 'Tamanho dos ícones (em pixels)',
-            subtitle: '14 px deixa a barra mais discreta; 16 px é o padrão do sistema',
+            title: _('Icon size (pixels)'),
+            subtitle: _('14 px gives a more compact bar; 16 px is the system default'),
             adjustment: new Gtk.Adjustment({
                 lower: 10,
                 upper: 24,
@@ -190,8 +202,8 @@ export default class ShellFixPreferences extends ExtensionPreferences {
         barIconsGroup.add(iconSizeSpin);
 
         const barCleanGroup = new Adw.PreferencesGroup({
-            title: 'Limpeza de ícones da barra',
-            description: 'Remova indicadores extras da barra superior que você não precisa ver o tempo todo.',
+            title: _('Top bar cleanup'),
+            description: _('Hide extra top bar indicators you do not need to see all the time.'),
         });
         barPage.add(barCleanGroup);
 
@@ -199,46 +211,46 @@ export default class ShellFixPreferences extends ExtensionPreferences {
             barCleanGroup,
             settings,
             'hide-keyboard-indicator',
-            'Ocultar idioma do teclado (en / pt)',
-            'Remove a sigla de layout do teclado da barra superior'
+            _('Hide keyboard layout indicator'),
+            _('Remove the keyboard language label (e.g. en / pt) from the top bar')
         );
 
         addSwitchRow(
             barCleanGroup,
             settings,
             'hide-a11y-indicator',
-            'Ocultar ícone de acessibilidade',
-            'Remove o ícone de acessibilidade da barra superior quando algum recurso estiver ativo'
+            _('Hide accessibility icon'),
+            _('Remove the accessibility indicator from the top bar')
         );
 
         // =====================================================================
-        // Aba 3: Notificações e Sistema
+        // Page 3: System
         // =====================================================================
         const systemPage = new Adw.PreferencesPage({
-            title: 'Notificações e Sistema',
+            title: _('System'),
             icon_name: 'preferences-system-symbolic',
         });
         window.add(systemPage);
 
         const bannerGroup = new Adw.PreferencesGroup({
-            title: 'Avisos de notificação na tela',
-            description: 'Escolha onde os popups de notificação aparecem e deixe a largura mais compacta.',
+            title: _('Notification banners'),
+            description: _('Choose where notification popups appear and make their width more compact.'),
         });
         systemPage.add(bannerGroup);
 
         const bannerPosRow = new Adw.ComboRow({
-            title: 'Onde os avisos aparecem',
-            subtitle: 'Canto da tela usado quando chega uma nova notificação',
+            title: _('Banner position'),
+            subtitle: _('Screen corner or edge used for incoming notifications'),
             model: Gtk.StringList.new([
-                'Superior Esquerdo',
-                'Superior Direito',
-                'Inferior Esquerdo',
-                'Inferior Direito',
-                'Centro (Superior)',
-                'Centro (Inferior)',
+                _('Top Left'),
+                _('Top Right'),
+                _('Bottom Left'),
+                _('Bottom Right'),
+                _('Center (Top)'),
+                _('Center (Bottom)'),
             ]),
         });
-        bindEnumComboRow(settings, 'notification-banner-position', bannerPosRow, [
+        bindEnumComboRow(settings, signalIds, 'notification-banner-position', bannerPosRow, [
             'top-left',
             'top-right',
             'bottom-left',
@@ -252,13 +264,13 @@ export default class ShellFixPreferences extends ExtensionPreferences {
             bannerGroup,
             settings,
             'notification-banner-custom-width',
-            'Usar largura personalizada',
-            'O padrão do GNOME é bem largo; ative para deixar os avisos mais estreitos'
+            _('Use custom width'),
+            _('GNOME banners are wide by default; enable to make them narrower')
         );
 
         const widthSpinRow = new Adw.SpinRow({
-            title: 'Largura do aviso (em pixels)',
-            subtitle: 'Entre 320 e 360 px costuma ficar bem equilibrado',
+            title: _('Banner width (pixels)'),
+            subtitle: _('Between 320 and 380 px usually feels well balanced'),
             adjustment: new Gtk.Adjustment({
                 lower: 240,
                 upper: 600,
@@ -276,11 +288,11 @@ export default class ShellFixPreferences extends ExtensionPreferences {
         bannerGroup.add(widthSpinRow);
 
         const testRow = new Adw.ActionRow({
-            title: 'Ver como fica agora',
-            subtitle: 'Envia uma notificação de exemplo na posição e largura configuradas acima',
+            title: _('Preview notification banner'),
+            subtitle: _('Send a sample notification using the position and width selected above'),
         });
         const testBtn = new Gtk.Button({
-            label: 'Testar aviso',
+            label: _('Test banner'),
             valign: Gtk.Align.CENTER,
         });
         testBtn.add_css_class('suggested-action');
@@ -290,24 +302,24 @@ export default class ShellFixPreferences extends ExtensionPreferences {
         bannerGroup.add(testRow);
 
         const osdGroup = new Adw.PreferencesGroup({
-            title: 'Indicador de volume e brilho na tela (OSD)',
-            description: 'Controla onde aparece a barrinha flutuante quando você muda o volume ou o brilho.',
+            title: _('On-screen indicator (OSD)'),
+            description: _('Position of the floating volume and brightness indicator.'),
         });
         systemPage.add(osdGroup);
 
         const osdPosRow = new Adw.ComboRow({
-            title: 'Onde o indicador aparece',
+            title: _('OSD position'),
             model: Gtk.StringList.new([
-                'Superior Esquerdo',
-                'Superior Direito',
-                'Inferior Esquerdo',
-                'Inferior Direito',
-                'Centro (Superior)',
-                'Centro',
-                'Centro (Inferior)',
+                _('Top Left'),
+                _('Top Right'),
+                _('Bottom Left'),
+                _('Bottom Right'),
+                _('Center (Top)'),
+                _('Center'),
+                _('Center (Bottom)'),
             ]),
         });
-        bindEnumComboRow(settings, 'osd-position', osdPosRow, [
+        bindEnumComboRow(settings, signalIds, 'osd-position', osdPosRow, [
             'top-left',
             'top-right',
             'bottom-left',
@@ -319,35 +331,35 @@ export default class ShellFixPreferences extends ExtensionPreferences {
         osdGroup.add(osdPosRow);
 
         const sessionGroup = new Adw.PreferencesGroup({
-            title: 'Sessão e comportamento das janelas',
-            description: 'Ajustes de entrada na sessão e foco automático de aplicativos.',
+            title: _('Session and windows'),
+            description: _('Startup screen and background window attention behavior.'),
         });
         systemPage.add(sessionGroup);
 
         const startupRow = new Adw.ComboRow({
-            title: 'Tela inicial ao entrar no sistema',
-            subtitle: 'Define o que aparece logo após o login (passa a valer no próximo login)',
+            title: _('Startup screen'),
+            subtitle: _('Choose what appears right after login (applies on next login)'),
             model: Gtk.StringList.new([
-                'Área de Trabalho',
-                'Visão Geral',
+                _('Desktop'),
+                _('Overview'),
             ]),
         });
-        bindEnumComboRow(settings, 'startup-status', startupRow, [
+        bindEnumComboRow(settings, signalIds, 'startup-status', startupRow, [
             'desktop',
             'overview',
         ]);
         sessionGroup.add(startupRow);
 
         const attentionRow = new Adw.ComboRow({
-            title: 'Quando um app avisa “A janela está pronta”',
-            subtitle: 'Substitui o aviso incômodo quando uma janela abre em segundo plano',
+            title: _('“Window is ready” notifications'),
+            subtitle: _('What to do when a background app requests attention'),
             model: Gtk.StringList.new([
-                'Focar a janela',
-                'Ocultar aviso',
-                'Padrão do GNOME',
+                _('Focus window'),
+                _('Hide notice'),
+                _('GNOME default'),
             ]),
         });
-        bindEnumComboRow(settings, 'window-demands-attention', attentionRow, [
+        bindEnumComboRow(settings, signalIds, 'window-demands-attention', attentionRow, [
             'focus',
             'ignore',
             'default',

@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="shellfix">
+  <enum id="org.gnome.shell.extensions.shellfix.WindowAttentionMode">
+    <value nick="default" value="0"/>
+    <value nick="focus" value="1"/>
+    <value nick="ignore" value="2"/>
+  </enum>
+
+  <enum id="org.gnome.shell.extensions.shellfix.StartupStatus">
+    <value nick="overview" value="0"/>
+    <value nick="desktop" value="1"/>
+  </enum>
+
+  <enum id="org.gnome.shell.extensions.shellfix.BannerPosition">
+    <value nick="top-left" value="0"/>
+    <value nick="top-center" value="1"/>
+    <value nick="top-right" value="2"/>
+    <value nick="bottom-left" value="3"/>
+    <value nick="bottom-center" value="4"/>
+    <value nick="bottom-right" value="5"/>
+  </enum>
+
+  <enum id="org.gnome.shell.extensions.shellfix.OsdPosition">
+    <value nick="top-left" value="0"/>
+    <value nick="top-center" value="1"/>
+    <value nick="top-right" value="2"/>
+    <value nick="center" value="3"/>
+    <value nick="bottom-left" value="4"/>
+    <value nick="bottom-center" value="5"/>
+    <value nick="bottom-right" value="6"/>
+  </enum>
+
+  <schema id="org.gnome.shell.extensions.shellfix"
+          path="/org/gnome/shell/extensions/shellfix/">
+    <key name="compact-toggles" type="b">
+      <default>true</default>
+      <summary>Compact quick toggles</summary>
+      <description>Show Quick Settings toggles as icon-only buttons (4 per row) instead of full buttons with labels (2 per row).</description>
+    </key>
+
+    <key name="hide-weather" type="b">
+      <default>true</default>
+      <summary>Hide weather</summary>
+      <description>Hide the weather section inside the calendar submenu.</description>
+    </key>
+
+    <key name="hide-events" type="b">
+      <default>true</default>
+      <summary>Disable calendar events</summary>
+      <description>Disable calendar event queries and hide day event markers and schedule cards.</description>
+    </key>
+
+    <key name="hide-toggle-power-profiles" type="b">
+      <default>false</default>
+      <summary>Hide Power Mode toggle</summary>
+      <description>Hide the power profile toggle from Quick Settings.</description>
+    </key>
+
+    <key name="hide-toggle-night-light" type="b">
+      <default>true</default>
+      <summary>Hide Night Light toggle</summary>
+      <description>Hide the Night Light toggle from Quick Settings.</description>
+    </key>
+
+    <key name="hide-toggle-dark-mode" type="b">
+      <default>true</default>
+      <summary>Hide Dark Style toggle</summary>
+      <description>Hide the Dark Style toggle from Quick Settings.</description>
+    </key>
+
+    <key name="hide-toggle-do-not-disturb" type="b">
+      <default>true</default>
+      <summary>Hide Do Not Disturb toggle</summary>
+      <description>Hide the Do Not Disturb toggle from Quick Settings.</description>
+    </key>
+
+    <key name="hide-toggle-airplane-mode" type="b">
+      <default>true</default>
+      <summary>Hide Airplane Mode toggle</summary>
+      <description>Hide the Airplane Mode toggle from Quick Settings.</description>
+    </key>
+
+    <key name="hide-toggle-backlight" type="b">
+      <default>true</default>
+      <summary>Hide Keyboard Backlight toggle</summary>
+      <description>Hide the Keyboard Backlight toggle from Quick Settings.</description>
+    </key>
+
+    <key name="hide-toggle-auto-rotate" type="b">
+      <default>true</default>
+      <summary>Hide Auto Rotate toggle</summary>
+      <description>Hide the Auto Rotate toggle from Quick Settings.</description>
+    </key>
+
+    <key name="panel-icon-custom-size" type="b">
+      <default>true</default>
+      <summary>Custom top bar icon size</summary>
+      <description>Override the default top bar icon size (16 px).</description>
+    </key>
+
+    <key name="panel-icon-size" type="i">
+      <range min="10" max="24"/>
+      <default>14</default>
+      <summary>Top bar icon size (px)</summary>
+      <description>Icon size in pixels for top bar status icons.</description>
+    </key>
+
+    <key name="hide-a11y-indicator" type="b">
+      <default>true</default>
+      <summary>Hide Accessibility indicator</summary>
+      <description>Hide the Accessibility icon from the top bar.</description>
+    </key>
+
+    <key name="hide-keyboard-indicator" type="b">
+      <default>true</default>
+      <summary>Hide Keyboard Layout indicator</summary>
+      <description>Hide the keyboard layout indicator from the top bar.</description>
+    </key>
+
+    <key name="window-demands-attention" enum="org.gnome.shell.extensions.shellfix.WindowAttentionMode">
+      <default>'focus'</default>
+      <summary>"Window is ready" behavior</summary>
+      <description>Control how window-demands-attention notifications are handled: focus the window, ignore the notification, or keep GNOME default.</description>
+    </key>
+
+    <key name="startup-status" enum="org.gnome.shell.extensions.shellfix.StartupStatus">
+      <default>'desktop'</default>
+      <summary>Startup screen</summary>
+      <description>Choose whether GNOME starts directly on the Desktop or in Overview.</description>
+    </key>
+
+    <key name="notification-banner-position" enum="org.gnome.shell.extensions.shellfix.BannerPosition">
+      <default>'top-right'</default>
+      <summary>Notification banner position</summary>
+      <description>Screen corner or edge where notification banners appear.</description>
+    </key>
+
+    <key name="notification-banner-custom-width" type="b">
+      <default>true</default>
+      <summary>Custom notification banner width</summary>
+      <description>Override the default GNOME notification banner width.</description>
+    </key>
+
+    <key name="notification-banner-width" type="i">
+      <range min="240" max="600"/>
+      <default>340</default>
+      <summary>Notification banner width (px)</summary>
+      <description>Width in pixels for notification banners.</description>
+    </key>
+
+    <key name="osd-position" enum="org.gnome.shell.extensions.shellfix.OsdPosition">
+      <default>'bottom-center'</default>
+      <summary>OSD position</summary>
+      <description>Screen position for volume and brightness OSD popups.</description>
+    </key>
+  </schema>
+</schemalist>
