@@ -13,7 +13,9 @@ Extensão leve para o **GNOME Shell 51** que unifica o menu do relógio dentro d
 - **Notificações integradas no menu:** traz a lista de notificações logo abaixo dos toggles, com cabeçalho discreto (*Notificações* + *Limpar*), rolagem única suave e redirecionamento dos atalhos `Super+V` e `Super+M`.
 - **Calendário isolado em páginas no topo do menu:** adiciona um botão de calendário ao lado dos ícones do topo (captura, configurações, bloqueio e energia) que abre um submenu nativo com atalho *Hoje* e duas páginas — **Calendário** (grade do mês) e **Agenda e Clima** (compromissos do dia selecionado e previsão do tempo, quando habilitados).
 - **Botões rápidos personalizáveis:** alterne entre botões **Completos** (2 por linha) ou **Compactos** (apenas ícone, 4 por linha) e oculte individualmente os botões que você não usa (*Modo de energia, Luz noturna, Estilo escuro, Não perturbe, Modo avião, Luz do teclado e Rotação automática* — mantendo Wi-Fi e Bluetooth sempre visíveis).
-- **Player de mídia MPRIS aprimorado:** adiciona barra de progresso interativa (arraste ou clique para avançar/voltar na faixa) com tempo decorrido e duração total, e reposiciona os botões de voltar, pausar e avançar abaixo da capa/título para o nome da música não cortar.
+- **Player de mídia MPRIS aprimorado:** adiciona barra de progresso interativa (arraste ou clique para avançar/voltar na faixa) com tempo decorrido e duração total e botões compactos alinhados à esquerda do progresso, liberando toda a largura para o nome da música.
+
+![ShellFix — Modos de exibição e calendário em páginas](assets/mockup-modes.png)
 
 ### Barra superior
 - **Tamanho personalizado dos ícones:** ajuste os ícones da barra entre `10` e `24 px` (ou volte ao padrão de `16 px`).
